@@ -1,0 +1,38 @@
+civyk-recall Licence
+
+Copyright (c) 2026 Civyk. All rights reserved.
+
+civyk-recall is proprietary software. This licence covers the published
+binaries and container images of civyk-recall ("the Software"). The
+documentation and deployment files in this repository may be copied and
+adapted for use with the Software.
+
+1. Personal use is free.
+   You may install and use the Software free of charge for personal,
+   non-commercial purposes.
+
+2. Commercial use needs a licence.
+   Any commercial use needs a paid commercial licence. Commercial use means
+   use by or for a business or other organisation, including internal use.
+   Commercial licences are priced per seat. A seat is one person who uses the
+   Software, directly or through an AI agent acting for them.
+   To ask for a commercial licence, open an issue at
+   https://github.com/civyk-official/civyk-recall/issues
+
+3. Restrictions.
+   You may not:
+   - redistribute modified copies of the binaries or container images;
+   - reverse engineer, decompile or disassemble the Software, except where
+     the law expressly allows it despite this restriction.
+
+4. No warranty.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+   FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR ITS USE.
+
+5. Third-party components.
+   The Software and its images include third-party components under their
+   own licences. Those licences apply to those components.

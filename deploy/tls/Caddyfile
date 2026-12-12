@@ -1,0 +1,22 @@
+# civyk-recall LAN HTTPS proxy (docker-compose.tls.yml, docs/install.md). Caddy's internal CA
+# signs the certificate; clients trust its root once.
+{
+	# The internal CA for every site, never ACME; the root is never put in this container's store.
+	local_certs
+	skip_install_trust
+	# Only HTTPS is published; no listener on 80 for redirects.
+	auto_https disable_redirects
+	admin off
+	# A client that sends no SNI (one that dials the LAN IP) gets the host's certificate.
+	default_sni {$RECALL_TLS_HOST}
+}
+
+{$RECALL_TLS_HOST} {
+	tls internal
+	# /metrics needs no key and names banks and spend: scrape it on the host, not over the LAN.
+	@metrics path /metrics /metrics/*
+	respond @metrics 404
+	# Caddy sets X-Forwarded-For, -Proto and -Host itself and drops what a client sent (no client
+	# is a trusted proxy of Caddy's), so the server can trust this one hop.
+	reverse_proxy server:7878
+}

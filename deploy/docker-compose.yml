@@ -1,0 +1,285 @@
+# civyk-recall server stack. From this directory:
+#   cp .env.example .env   # set RECALL_TAG and fill in the secrets
+#   docker compose pull
+#   docker compose up -d
+# Ports bind to 127.0.0.1 only; put a TLS proxy in front to expose the server, and set
+# RECALL_PUBLIC_URL and RECALL_TRUSTED_PROXIES in .env for it (docs/install.md).
+# Optional profiles:
+#   --profile worker     the model passes, with the Codex and Gemini CLIs (Claude Code
+#                        is installed with npm on the worker's first start)
+#   --profile paradedb   PostgreSQL with pg_search (BM25), with RECALL_DB_HOST=paradedb in .env
+name: civyk-recall
+
+x-postgres-env: &postgres-env
+  POSTGRES_USER: recall
+  POSTGRES_DB: recall
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+
+x-postgres-health: &postgres-health
+  test: ["CMD-SHELL", "pg_isready -U recall -d recall"]
+  interval: 5s
+  timeout: 5s
+  retries: 30
+  start_period: 10s
+
+services:
+  postgres:
+    # pgvector + pg_trgm + tsvector. pg_search stays off by default.
+    image: ${RECALL_POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    # Memory sized for the default 2 GB limit (RECALL_POSTGRES_MEMORY): a quarter as shared buffers,
+    # three quarters as the planner's cache estimate; lower them with the limit. pg_stat_statements
+    # is preloaded so the statement statistics can be read.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+    environment: *postgres-env
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck: *postgres-health
+    networks: [backend]
+    mem_limit: ${RECALL_POSTGRES_MEMORY:-2g}
+    cpus: ${RECALL_POSTGRES_CPUS:-2}
+    restart: unless-stopped
+
+  # Opt-in ParadeDB (pg_search BM25). pg_search is licensed AGPL-3.0: review that licence before
+  # you enable it.
+  #   docker compose --profile paradedb up -d   with RECALL_DB_HOST=paradedb in .env
+  paradedb:
+    profiles: ["paradedb"]
+    image: ${RECALL_PARADEDB_IMAGE:-paradedb/paradedb:0.19.5-pg16}
+    # The memory settings of `postgres`; the image's own preload list (pg_search) is left as it is.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=16MB
+    environment: *postgres-env
+    volumes:
+      - paradedb-data:/var/lib/postgresql/data
+    healthcheck: *postgres-health
+    networks: [backend]
+    mem_limit: ${RECALL_POSTGRES_MEMORY:-2g}
+    cpus: ${RECALL_POSTGRES_CPUS:-2}
+    restart: unless-stopped
+
+  server:
+    image: ${RECALL_IMAGE:-ghcr.io/civyk-official/civyk-recall-server:${RECALL_TAG:?set RECALL_TAG in .env}}
+    env_file:
+      - path: ${RECALL_ENV_FILE:-.env}
+        required: true
+    environment:
+      RECALL_MODE: server
+      RECALL_BIND: 0.0.0.0:7878
+      RECALL_DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@${RECALL_DB_HOST:-postgres}:5432/recall
+      RECALL_DATA_DIR: /var/lib/civyk-recall/data
+      # Push credentials of governed banks: files in the read-only `mirror-credentials` volume,
+      # never values in .env (docs/backup-restore.md).
+      RECALL_MIRROR_SSH_KEY: /var/lib/civyk-recall/mirror-credentials/deploy_key
+      RECALL_MIRROR_KNOWN_HOSTS: /var/lib/civyk-recall/mirror-credentials/known_hosts
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${RECALL_PUBLISH:-127.0.0.1:7878}:7878"
+    # The root filesystem is read-only: governed-bank mirror clones and models live on the `data`
+    # volume, which the `jobs` service shares for its pulls.
+    volumes:
+      - data:/var/lib/civyk-recall/data
+      - backups:/var/lib/civyk-recall/backups
+      - mirror-credentials:/var/lib/civyk-recall/mirror-credentials:ro
+      # The provider-key hand-off: the server lists its signing key in `server/` and reads the
+      # worker's public key from `worker/`, which only the worker writes. Neither holds a secret.
+      - key-handoff-server:/var/lib/civyk-recall/key-handoff/server
+      - key-handoff-worker:/var/lib/civyk-recall/key-handoff/worker:ro
+    networks: [default, backend]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    # An init is PID 1 and reaps the processes orphaned in the container.
+    init: true
+    pids_limit: 512
+    mem_limit: ${RECALL_SERVER_MEMORY:-2g}
+    cpus: ${RECALL_SERVER_CPUS:-2}
+    # On stop the server drains the requests in flight for at most 20 s (above Docker's 10 s).
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  # Jobs (default): every job kind but the provider kinds, from the server image, with no provider
+  # command line: embedding, scheduled mirror pulls, the drift run and retention. The provider
+  # kinds (the model passes, clustering and the CLI sign-in) wait for the `worker` profile, which
+  # claims only those, so no kind or schedule runs twice.
+  jobs:
+    image: ${RECALL_IMAGE:-ghcr.io/civyk-official/civyk-recall-server:${RECALL_TAG:?set RECALL_TAG in .env}}
+    command: ["worker", "--no-providers", "--metrics-bind", "127.0.0.1:7880"]
+    env_file:
+      - path: ${RECALL_ENV_FILE:-.env}
+        required: true
+    environment:
+      RECALL_MODE: server
+      # It verifies no API key and serves no webhook: the pepper and the webhook secret in `.env`
+      # stay out of this process and its children (git, ssh).
+      RECALL_KEY_PEPPER: ""
+      RECALL_KEY_PEPPER_FILE: ""
+      RECALL_MIRROR_WEBHOOK_SECRET: ""
+      RECALL_MIRROR_WEBHOOK_SECRET_FILE: ""
+      RECALL_DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@${RECALL_DB_HOST:-postgres}:5432/recall
+      RECALL_DATA_DIR: /var/lib/civyk-recall/data
+      # Mirror pulls fetch with the same key as the server's pushes.
+      RECALL_MIRROR_SSH_KEY: /var/lib/civyk-recall/mirror-credentials/deploy_key
+      RECALL_MIRROR_KNOWN_HOSTS: /var/lib/civyk-recall/mirror-credentials/known_hosts
+    depends_on:
+      server:
+        # The server migrates the schema; the jobs service never does.
+        condition: service_healthy
+    volumes:
+      - data:/var/lib/civyk-recall/data
+      - mirror-credentials:/var/lib/civyk-recall/mirror-credentials:ro
+    healthcheck:
+      test: ["CMD", "civyk-recall-server", "healthcheck", "--url", "http://127.0.0.1:7880/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # `backend` reaches Postgres; `default` is the route out to the governed banks' git origins.
+    networks: [default, backend]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    pids_limit: 256
+    mem_limit: ${RECALL_JOBS_MEMORY:-2g}
+    cpus: ${RECALL_JOBS_CPUS:-1}
+    # Running jobs get 20 s to finish before they are handed back.
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  # Worker (opt-in): the provider kinds (`worker --providers-only`) with the subscription CLI
+  # providers (Claude Code, Codex, Gemini CLI) as sandboxed subprocesses.
+  #   docker compose --profile worker up -d
+  # Each provider's secrets, CLI home and empty work dir live on the `providers` volume, which no
+  # other service mounts and no backup includes. Sign-in runs from the web UI.
+  worker:
+    profiles: ["worker"]
+    image: ${RECALL_WORKER_IMAGE:-ghcr.io/civyk-official/civyk-recall-worker:${RECALL_TAG:?set RECALL_TAG in .env}}
+    command: ["worker", "--providers-only"]
+    env_file:
+      - path: ${RECALL_ENV_FILE:-.env}
+        required: true
+    environment:
+      RECALL_MODE: server
+      # It verifies no API key and serves no webhook: the pepper and the webhook secret in `.env`
+      # stay out of this process and its children (the provider CLIs).
+      RECALL_KEY_PEPPER: ""
+      RECALL_KEY_PEPPER_FILE: ""
+      RECALL_MIRROR_WEBHOOK_SECRET: ""
+      RECALL_MIRROR_WEBHOOK_SECRET_FILE: ""
+      RECALL_DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@${RECALL_DB_HOST:-postgres}:5432/recall
+      RECALL_DATA_DIR: /var/lib/civyk-recall/data
+      RECALL_PROVIDER_SECRETS_DIR: /var/lib/civyk-recall/providers
+      # Optional allowlisting egress proxy for the provider CLIs (passed through to them).
+      HTTPS_PROXY: ${RECALL_PROVIDER_PROXY:-}
+    depends_on:
+      server:
+        # The server migrates the schema; the worker never does.
+        condition: service_healthy
+    volumes:
+      - providers:/var/lib/civyk-recall/providers
+      - data:/var/lib/civyk-recall/data
+      # The key hand-off's trust roots (see `server`): the worker publishes its public key in
+      # `worker/` and reads the server's signing keys from `server/`, read-only here.
+      - key-handoff-worker:/var/lib/civyk-recall/key-handoff/worker
+      - key-handoff-server:/var/lib/civyk-recall/key-handoff/server:ro
+      # Claude Code, installed here on the worker's first start (it is not bundled in the image).
+      - cli-tools:/var/lib/civyk-recall/tools
+    # `backend` reaches Postgres; `default` is the only route out (to the model providers).
+    networks: [default, backend]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    pids_limit: 512
+    mem_limit: ${RECALL_WORKER_MEMORY:-4g}
+    cpus: ${RECALL_WORKER_CPUS:-2}
+    stop_grace_period: 30s
+    restart: unless-stopped
+
+  # Ops schedule: the /readyz availability probe, the /metrics snapshots and scheduled backups
+  # with retention, run by `worker --ops-only` (no job loops, providers or models) from the server
+  # image, which has pg_dump. Settings in .env: RECALL_PROBE_SECS, RECALL_METRICS_SECS,
+  # RECALL_METRICS_RETENTION_DAYS, RECALL_BACKUP_EVERY_SECS, RECALL_BACKUP_KEEP,
+  # RECALL_BACKUP_MAX_AGE_DAYS, RECALL_BACKUP_RUNS_RETENTION_DAYS (docs/backup-restore.md).
+  ops:
+    image: ${RECALL_IMAGE:-ghcr.io/civyk-official/civyk-recall-server:${RECALL_TAG:?set RECALL_TAG in .env}}
+    command: ["worker", "--ops-only", "--metrics-bind", "127.0.0.1:7879"]
+    env_file:
+      - path: ${RECALL_ENV_FILE:-.env}
+        required: true
+    environment:
+      RECALL_MODE: server
+      # It verifies no API key and serves no webhook: the pepper and the webhook secret in `.env`
+      # stay out of this process and its children (pg_dump).
+      RECALL_KEY_PEPPER: ""
+      RECALL_KEY_PEPPER_FILE: ""
+      RECALL_MIRROR_WEBHOOK_SECRET: ""
+      RECALL_MIRROR_WEBHOOK_SECRET_FILE: ""
+      RECALL_DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@${RECALL_DB_HOST:-postgres}:5432/recall
+      RECALL_PROBE_URL: http://server:7878/readyz
+      RECALL_METRICS_URL: http://server:7878/metrics
+      RECALL_BACKUP_DIR: /var/lib/civyk-recall/backups
+    depends_on:
+      server:
+        # The server migrates the schema the samples and runs are written to.
+        condition: service_healthy
+    volumes:
+      - backups:/var/lib/civyk-recall/backups
+    healthcheck:
+      test: ["CMD", "civyk-recall-server", "healthcheck", "--url", "http://127.0.0.1:7879/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    # `default` reaches the server's /readyz the way clients do; `backend` reaches Postgres.
+    networks: [default, backend]
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+    init: true
+    pids_limit: 64
+    mem_limit: ${RECALL_OPS_MEMORY:-512m}
+    cpus: ${RECALL_OPS_CPUS:-1}
+    restart: unless-stopped
+
+networks:
+  # No route out: Postgres is reachable only from the services on it.
+  backend:
+    internal: true
+
+volumes:
+  pgdata:
+  paradedb-data:
+  backups:
+  providers:
+  data:
+  key-handoff-server:
+  key-handoff-worker:
+  cli-tools:
+  # The governed banks' git deploy key and known_hosts; you fill it, no backup includes it.
+  mirror-credentials:

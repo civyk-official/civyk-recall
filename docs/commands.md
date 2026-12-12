@@ -1,0 +1,379 @@
+# Commands
+
+civyk-recall has four executables:
+
+| Executable | Where it runs | What it is for |
+| --- | --- | --- |
+| `civyk-recall` | your developer machine | sign-in, agent wiring, the memory verbs, the code tools, your grants and sessions |
+| `civyk-recall-daemon` | your developer machine, started for you | indexing working trees, the code tools, uploads and the reverse channel |
+| `civyk-recall-server` | the server containers | the server, the job loops, backups, keys, jobs and governed-bank mirrors |
+| `civyk-recall-models` | the `worker` container | model roles, providers, the paid switch, caps and spend |
+
+Examples use made-up values: the server `https://recall.example.com`, the user `alice` and the
+project `atlas` (bank `project:atlas`).
+
+Common rules:
+
+- `--help` prints a command's usage; `civyk-recall help --all` adds every setting with its default.
+- `--version` prints the version and the commit the binary was built from.
+- Errors are printed as `ERROR <field>: <problem>.` with a `FIX:` line. Exit code 2 is a usage
+  error, 6 an environment problem (no data directory, no server, a missing executable).
+- The data directory is `RECALL_DATA_DIR`, else `%USERPROFILE%\.civyk\memory`. It holds the saved
+  sign-in, the offline spool, the local indexes and the daemon state.
+
+## Sign-in and the daemon
+
+### `civyk-recall agent login`
+
+Signs this machine in to a server with a device code and saves the key in Windows Credential
+Manager (or, when no keyring is reachable, in a file only you can read).
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--server <url>` | required | `https://`, or `http://` for a server on this machine |
+| `--tenant <name>` | `default` | The tenant |
+| `--data-dir <dir>` | the data directory | Where the sign-in is saved |
+
+It prints a code and a link to `/device`, where any active user of the tenant approves it with
+their own key. The first user to sign in on a machine becomes its default user.
+
+```console
+$ civyk-recall agent login --server https://recall.example.com
+Open https://recall.example.com/device and enter the code BCDF-GHJK ... Waiting for approval...
+OK agent login server=https://recall.example.com tenant=default machine=m-4c2e9a key=k-7f3a21 role=write user=alice machine_default=yes stored=OS keyring (windows-credential-manager)
+```
+
+### `civyk-recall agent logout`
+
+Revokes this machine's key on the server and removes the saved sign-in. When the server cannot be
+reached, the key is removed locally and a notice tells you to revoke it on the Keys screen.
+
+### `civyk-recall agent whoami`
+
+Prints the saved sign-in, the user calls act for and the key's bank grants. `--server-check` asks
+the server to confirm them; `--user <handle>` names another user (also `CIVYK_USER`).
+
+### `civyk-recall agent status`
+
+Shows the daemon's last recorded state: whether its channel to the server is up, the last
+heartbeat, the last error, each checkout the server refused with its reason, and the last failure
+of uploads and wikis. It calls no server and starts no daemon.
+
+### `civyk-recall agent daemon`
+
+Runs the daemon in the foreground with the options of `civyk-recall-daemon`, to watch its log. You
+do not need it in normal use: the code tools start the daemon when none runs.
+
+### `civyk-recall agent spool status | drain | pending list | dead list | dead clear`
+
+The offline spool holds the writes the server could not take.
+
+| Command | What it does |
+| --- | --- |
+| `spool status` | Counts the queued writes, whom each goes to and what the server holds for each |
+| `spool drain` | Sends the queued writes now, oldest first; a write the server already applied is not written twice |
+| `spool pending list` | Lists each queued write and what it writes |
+| `spool dead list` | Lists the writes the server refused for good, with the reason |
+| `spool dead clear` | Removes the refused writes, after you have redone what mattered |
+
+### `civyk-recall-daemon`
+
+The daemon starts by itself; run it by hand only to tune it. One daemon runs per data directory; a
+second one exits 3.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--data-dir <dir>` | the data directory | |
+| `--worker-idle-ms N` | 900000 (15 min) | Idle time after which a repository's worker stops |
+| `--daemon-idle-ms N` | 600000 (10 min) | Idle time after which the daemon exits |
+| `--watch auto\|notify\|poll` | `auto` | The file watcher backend |
+| `--poll-ms N` | 2000 | The poll interval of the `poll` watcher |
+| `--debounce-ms N` | 500 | How long file events are collected before a reindex |
+| `--parse-threads N` | 0 (automatic) | Parser threads |
+| `--log <file>` | standard error | Log to a UTF-8 file, rotated at `--log-max-mb` (default 10), keeping two old files |
+
+## Wiring agents
+
+### `civyk-recall init`
+
+Configures coding agents' MCP settings. Every change is a plan you approve by its hash; apply keeps
+a backup journal.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--agent NAME` (repeatable) or `--all` | required | The agents to configure; `--list` names them |
+| `--plan` | the default mode | Print the plan and its sha256; write nothing. `--diff` adds the diffs |
+| `--apply --approved-hash SHA` | | Write the plan whose sha256 you reviewed |
+| `--rollback [--stamp S]` | the newest apply | Restore the files of an apply from its backups |
+| `--list` | | The supported agents, their transport, scope and file |
+| `--server URL` | `RECALL_SERVER_URL`, else the saved sign-in | The server |
+| `--http` | off | Write the server's `<server>/mcp` with the key read from `RECALL_API_KEY`, for agents that support HTTP MCP |
+| `--stdio` | off | The local memory verbs alone, with no server (no code tools) |
+| `--command CMD` | `brain` | The command the stdio entries run |
+| `--project DIR` | the current folder | The project folder for project-scoped agents |
+| `--home DIR` | your home | The home for home-scoped agents |
+| `--no-session-history` | off | Leave out Claude Code's session-history hooks |
+| `--no-stuck-guard` | off | Leave out Claude Code's stuck-agent guard hooks |
+
+```console
+$ civyk-recall init --list
+claude        http  project .mcp.json                                     Claude Code
+cursor        http  project .cursor/mcp.json                              Cursor
+codex         http  home    .codex/config.toml                            Codex CLI
+cline         stdio home    .cline/data/settings/cline_mcp_settings.json  Cline
+...
+$ civyk-recall init --agent claude --plan
+{"manifest": {...}, "sha256": "9d2f..."}
+$ civyk-recall init --agent claude --apply --approved-hash 9d2f...
+OK init apply changes=2 stamp=20261115T101500Z
+```
+
+### `civyk-recall install`
+
+Writes one short pointer into each agent's instructions file (for example `~/.claude/CLAUDE.md`,
+`~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`), so the agent knows to call `brain start` and the
+memory verbs. Options: `--provider NAME` (repeatable: `claude`, `codex`, `gemini`, `antigravity`,
+`copilot`, `cursor` or `all`), `--plan` (the default), `--apply --approved-hash SHA`, `--check`,
+`--rollback`, `--name civyk-recall|brain` (the command name the pointer uses) and `--alias` (the
+plan for a `brain` command that runs this executable).
+
+### `civyk-recall tools trim | protect | unprotect`
+
+Proposes, from your session history, the other MCP servers and skills that your sessions in a
+repository load but never use, and trims the ones you approve in the project's
+`.claude/settings.local.json`. civyk-recall's own server and skills and your protect list are never
+trimmed. `tools trim --restore` removes every entry it wrote.
+
+## Memory verbs
+
+The memory verbs work under three spellings: `civyk-recall <verb>`, `brain <verb>` (when the
+executable is installed under that name) and `civyk-recall brain <verb>`.
+
+- **Reads** (`start`, `find`, `show`, `status`) use a local checkout of a governed bank's git
+  repository, found from `--root <dir>`, then `CIVYK_BRAIN`, then the `root` of the host
+  configuration file (`%APPDATA%\civyk\brain.json`), then the folder above the executable. On the
+  server, the MCP `search` and `show` tools and the web UI read every bank.
+- **Writes** (`note`, `learn`, `decide`, `event`, `fact`, `loop`, `supersede`) go to the server's
+  write-through when this machine is signed in, and wait in the offline spool when the server is
+  unreachable. `RECALL_FORWARD=off` writes the local checkout on purpose.
+- A write answers `state=committed`, `state=queued` (applied later), `state=spooled` (sent later)
+  or `state=already-recorded` (made before). Queued, spooled and already-recorded are safe: do not
+  run the command again.
+- Every write verb takes `--project <slug>`, `--source <text>`, `--file <path>`, `--json`,
+  `--dry-run` (check and show the result, write nothing) and `--op-id <uuid>` (a retry of the same
+  operation is answered `already-recorded`).
+- Exit codes: 0 done; 2 invalid input (nothing written); 3 a conflict, with the exact retry
+  command; 4 the repository is busy (retry in a minute); 5 a write that could not be held anywhere
+  was printed for you to keep; 6 an environment problem.
+
+### `brain start`
+
+Prints the brief for a task: the health line, the rules that apply, the project map, loops that
+need attention, standing answers, current records, your profile and the learned fixes for this
+repository, within a token budget.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `--task "<text>"` | required | What you are about to do |
+| `--project <slug>` | the project of the working folder | |
+| `--max-tokens N` | 1500 (`CIVYK_BRAIN_START_PACKET_TOKENS`) | The packet's token budget |
+| `--core auto\|always\|never` | `auto` | Whether the core rules are included |
+| `--format markdown\|json` | markdown | |
+
+### `brain find`
+
+Searches the active cards and records and prints the best hits with their id, labels and path.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `"<question>"` | required | What to look up |
+| `--scope project\|global\|all` | `project` (this project and `global`, widened when the best score is low) | |
+| `--limit N` | 5 (at most 20) | |
+| `--kind <kind>` | any | Only one record kind |
+| `--archive` | off | Also search archived records |
+| `--json`, `--verbose` | off | |
+
+### `brain show`
+
+Prints one card or record by its id, alias, former name, path or a unique last segment. A
+superseded card is followed to its current version. Text that looks like a credential, or is
+marked restricted, is withheld with a notice.
+
+### `brain note`, `learn`, `decide`, `event`, `fact`
+
+Saves a learning (the default), decision, event or fact after the write checks: secrets, size,
+near-duplicates of an active record and the record schema. `learn`, `decide`, `event` and `fact`
+are `note --kind <kind>`.
+
+| Option | Meaning |
+| --- | --- |
+| `"<text>"`, `--file <path>` or `-` | The text; the first line becomes the summary and title |
+| `--kind learning\|decision\|event\|fact` | The kind (default `learning`) |
+| `--title`, `--summary` | Override the title and summary |
+| `--evidence verified\|reported\|inferred` | How the claim is known |
+| `--outcome success\|failure\|observation` | For a learning, decision or event |
+| `--tags a,b`, `--cites <record id>` | Tags and cited records |
+| `--entity`, `--predicate`, `--value`, `--review-after YYYY-MM-DD` | The fields of a fact |
+| `--distinct` | Write although an active record is a near-duplicate |
+
+Text with backticks, `$`, quotes or more than a paragraph goes in a file: `--file <path>`.
+
+```console
+$ brain note --project atlas "The release build needs the embed feature off"
+OK note id=learning/the-release-build-needs-the-embed-feature-off-3fa9c1d2 project=atlas ... state=committed
+```
+
+### `brain loop open | update | close`
+
+| Command | Required | Other options |
+| --- | --- | --- |
+| `loop open [<id>]` | `--next-action "<step>"`, `--done-when "<criteria>"` | `--owner`, `--priority`, `--review-after`, `--trigger`, `--check`, `--summary`, `--note` |
+| `loop update <id>` | | `--set key=value` (keys `status`, `next_action`, `owner`, `priority`, `review_after`, `summary`, `completion_criteria`), `--note`, `--expect-status`, `--expect-revision` |
+| `loop close <id>` | `--closure-evidence "<proof>"` | `--note`, `--expect-revision` |
+
+Read a loop before you update it and pass `--expect-revision`, so a change made meanwhile is not
+overwritten (exit 3 on a conflict).
+
+```console
+$ brain loop open release-0-5 --project atlas --next-action "Rebuild with the embed feature off" --done-when "0.5.0 is tagged and the release build is green"
+$ brain loop close release-0-5 --project atlas --closure-evidence "tag v0.5.0, commit 1a2b3c4"
+```
+
+### `brain supersede`
+
+Replaces a card or record with its next version in one commit; the old bytes move to `archive/`
+with a manifest row. `--into <successor id>` retires a record under an existing successor instead.
+Never edit a record file by hand. `--note "<why>"` gives the reason; `--approval-ref` is required
+for rules and global knowledge cards.
+
+### `brain propose | approve | withdraw | proposals`
+
+The owner lane: `propose` files a proposal for a change that needs a person's approval, `approve`
+applies it with the approval reference, `withdraw` ends it, and `proposals` lists the pending ones.
+The Review screen of the web UI shows the same queue.
+
+### `brain status`
+
+One health verdict for the checkout (`ok`, `attention` or `broken`), one line per problem and the
+fix for each. Exit codes: 0 ok, 1 attention, 6 broken. `civyk-recall status` also adds today's spend
+of this machine's server when the key may read it.
+
+### `brain mcp`
+
+Serves MCP on standard input and output until it ends: the stdio entry `init` writes
+([MCP tools](mcp-tools.md#connecting)). `--offline` serves the local checkout alone; `--root <dir>`
+names it.
+
+### Other verbs
+
+`check links`, `validate`, `verify-archive`, `receipt`, `aliases`, `generate`, `doctor check`,
+`doctor verify`, `doctor lock`, `ingest`, `skills list|check|sync`, `clean`, `expire`, `sweep`,
+`recover` and `transaction` maintain a checkout. `brain <verb> --help` prints each one's grammar.
+
+## Your data on the server
+
+### `civyk-recall grants list | add | revoke`
+
+Shows who may read your user bank `user:<you>`, and gives or withdraws read to another user of
+your tenant. A grant gives read on that bank only, never your session history.
+
+### `civyk-recall sessions list | search | show`
+
+Lists, searches and reads your own session history: the finished agent sessions the session-end
+hook stored. Options: `--project`, `--since`, `--until` (`YYYY-MM-DD`), `--limit` (1 to 100,
+default 20). Only your own keys reach your sessions. Delete a session on the Sharing and history
+screen.
+
+### `civyk-recall known-fix`
+
+Looks up the fix that ended the same failure in earlier sessions. Give the error as words, or `-`
+to read a whole output from standard input; `--command` matches the failing program;
+`--repo-id`, `--limit` (1 to 20, default 5) and `--json` narrow or format the answer.
+
+```console
+$ cargo build 2>&1 | civyk-recall known-fix --command "cargo build" -
+signature: cargo: error: linker `cc` not found
+1. confirmed: install the C toolchain (3 sessions on 2 days; r-0123456789abcdef crates/app)
+   fix: sudo apt install build-essential
+```
+
+## Code tools
+
+### `civyk-recall query`
+
+Runs one of the code tools over a working tree and prints its JSON answer. The local daemon
+answers it, and is started when none runs.
+
+| Option | Default | Meaning |
+| --- | --- | --- |
+| `<tool>` | required | `status`, `search`, `symbol`, `file`, `files`, `architecture`, `git`, `quality`, `context`, `tests`, `explore`, `remember`, `wiki`, `config` |
+| `--<parameter> <value>` | the tool's defaults | Each parameter in kebab-case (`token_budget` is `--token-budget`); an array is a comma-separated list; a boolean is `--flag` or `--flag true\|false` |
+| `--repo <path>` | the current folder | The working tree |
+| `--schema` | | Print every tool's input schema as JSON |
+
+Every parameter is in [MCP tools](mcp-tools.md#code-tools); on MCP the tools are named `code_*`.
+Exit codes: 0; 1 when the answer is an error object; 2 for an unknown tool or option; 6 when the
+daemon cannot start or the folder is not a working tree.
+
+```console
+$ civyk-recall query search --action definition --query parse_args
+{"definitions": [{"fqn": "...::parse_args", "file": "src/cli.rs", "line": 327, "confidence": 1.0}]}
+```
+
+## civyk-recall-server
+
+In compose, run the operator commands inside the server container, where the database URL and
+the pepper are set: `docker compose exec -T server civyk-recall-server <command>`. A command exits
+2 on a usage error and 1 when it fails.
+
+| Command | What it does |
+| --- | --- |
+| `serve [--bind ADDR] [--mode laptop\|server]` | Runs the server (the `server` service) |
+| `worker [--workers N] [--no-providers\|--providers-only] [--metrics-bind ADDR]` | Runs the job loops (`jobs` and `worker` services) |
+| `worker --ops-only [--metrics-bind ADDR]` | Runs the probe, metrics snapshots and scheduled backups (`ops` service) |
+| `backup --out FILE` | Writes a custom-format `pg_dump` |
+| `restore --in FILE [--clean]` | Restores a dump in one transaction |
+| `healthcheck [--url URL]` | Exits 0 when the URL answers 200 within 5 s |
+| `keys create [--tenant T] [--user U] [--role admin\|write\|read] [--bank BANK=ROLE]...` | Issues an API key, printed once on standard output |
+| `keys list [--tenant T]` | Lists the live keys: id, user, machine, role, scoped or not, grants |
+| `keys scope <key id> --scoped\|--unscoped` | Narrows a key to its grants, or makes it general |
+| `keys grant <key id> --bank BANK=ROLE \| --bank-kind KIND=ROLE` | Adds or changes bank grants of a key |
+| `keys revoke-grant <key id> --bank BANK` | Removes bank grants of a key |
+| `jobs requeue <job id>` | Gives a dead-lettered job a fresh set of attempts |
+| `jobs cancel <job id>` | Cancels a queued or running job |
+| `mirror add --bank BANK --repo URL [--branch main]` | Binds a bank to a git repository branch |
+| `mirror pull --bank BANK` | Syncs a governed bank now |
+| `mirror rebuild --bank BANK` | Drops a governed bank's rows and reloads them from git |
+| `profile git bind \| status \| unbind` | Exports a user's profile to a file in a git repository, one way |
+
+Every command takes `--tenant` (default `default`) where it applies. A key issued with `--bank` is
+scoped to that list. Each key, grant, job and mirror change writes an audit row.
+
+```console
+$ docker compose exec -T server civyk-recall-server keys create --user alice --role write --bank project:atlas=write > alice.key
+$ docker compose exec -T server civyk-recall-server mirror add --bank project:atlas --repo git@git.example.com:alice/atlas-memory.git
+bank project:atlas mirrors git@git.example.com:alice/atlas-memory.git (main)
+```
+
+## civyk-recall-models
+
+Shows and changes the model settings of a tenant: each role's chain of `<provider>/<model>` in
+fallback order and its send policy, the paid switch, the paid-call caps, spend and provider setup.
+It is in the `worker` image: `docker compose exec -T worker civyk-recall-models <command>`. The
+Providers and Spend screens of the web UI do the same.
+
+| Command | What it does |
+| --- | --- |
+| `list` | Every role's chain and send policy |
+| `show <role>` | One role resolved, with the providers that would be tried |
+| `set <role> ...`, `reset <role>` | Set or remove a role's chain or send policy |
+| `test <role>` | Resolve a role and check each candidate's health (no model call) |
+| `spend` | Spend totals for today and the last 7 days |
+| `paid [on\|off]` | Show or change the paid switch, for the tenant or a bank |
+| `caps`, `caps set`, `caps clear` | The paid-call caps per run and per day |
+| `features`, `decision-cap` | Feature switches and the decision-model cap |
+| `provider list \| register \| terms \| accept \| revoke \| enable \| disable \| set-key` | Register a provider, accept its terms, store its key (read from standard input, never an argument), enable it |
+
+Global options go before the command: `--database-url URL`, `--tenant NAME` (default `default`)
+and `--json`. The roles are `summarize`, `consolidate`, `wiki_generate`, `wiki_ask`,
+`standing_answer`, `classify`, `rerank`, `embed`, `judge` and `benchmark_answer`.

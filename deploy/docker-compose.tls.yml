@@ -1,0 +1,62 @@
+# Opt-in LAN HTTPS (docs/install.md "Reach the server from other machines"): a Caddy reverse proxy
+# with its internal CA in front of the server. Turn it on with, in .env:
+#   COMPOSE_FILE=docker-compose.yml;docker-compose.tls.yml   (use ':' instead of ';' on Linux and macOS)
+#   RECALL_TLS_HOST=recall.lan                               (the name clients open; one host name)
+# The server publishes 127.0.0.1:7878 only (RECALL_PUBLISH is overridden), for this machine's own
+# agents. The proxy is the one LAN listener; it reaches the server over the `edge` network, from a
+# fixed address that the server trusts for X-Forwarded-For. Needs Compose 2.24 or later.
+services:
+  server:
+    # Only loopback: in TLS mode the proxy is the one LAN listener, whatever RECALL_PUBLISH says.
+    ports: !override
+      - "127.0.0.1:7878:7878"
+    environment:
+      # The URL people open: the TLS host on 443 by default; set RECALL_PUBLIC_URL in .env for
+      # another port (https://recall.lan:8443) or when another URL is the one clients use.
+      RECALL_PUBLIC_URL: ${RECALL_PUBLIC_URL:-https://${RECALL_TLS_HOST:?set RECALL_TLS_HOST in .env}}
+      # The proxy's fixed address; a .env value (say, with a second proxy's) replaces it.
+      RECALL_TRUSTED_PROXIES: ${RECALL_TRUSTED_PROXIES:-172.30.78.2}
+    networks: [default, backend, edge]
+
+  caddy:
+    image: ${RECALL_CADDY_IMAGE:-caddy:2.10.2-alpine}
+    environment:
+      RECALL_TLS_HOST: ${RECALL_TLS_HOST:?set RECALL_TLS_HOST in .env}
+    ports:
+      - "${RECALL_TLS_PUBLISH:-0.0.0.0:443}:443"
+    volumes:
+      - ./tls/Caddyfile:/etc/caddy/Caddyfile:ro
+      # The internal CA's root and key and the issued certificates. Losing it means a new root
+      # that every client trusts again; no backup includes it.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      server:
+        condition: service_healthy
+    networks:
+      edge:
+        ipv4_address: 172.30.78.2
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: ["ALL"]
+    # Caddy binds 443 as root inside the container.
+    cap_add: ["NET_BIND_SERVICE"]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    mem_limit: ${RECALL_CADDY_MEMORY:-256m}
+    cpus: ${RECALL_CADDY_CPUS:-1}
+    restart: unless-stopped
+
+networks:
+  # The proxy's network: a fixed subnet, so the server's trusted proxy address never changes.
+  # Other containers (the server) get addresses from ip_range only, so none takes the proxy's.
+  edge:
+    ipam:
+      config:
+        - subnet: 172.30.78.0/29
+          ip_range: 172.30.78.4/30
+
+volumes:
+  caddy-data:
+  caddy-config:

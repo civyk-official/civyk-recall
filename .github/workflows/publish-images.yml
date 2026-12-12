@@ -1,0 +1,82 @@
+# Publishes the civyk-recall container images to GitHub Container Registry and signs them.
+#
+# The source stays private. The private repository's release script builds the images and
+# attaches them to a release of this repository as `image-<name>.tar.gz` archives, beside the
+# client binaries and SHA256SUMS. On publication this workflow loads each archive, pushes it to
+# ghcr.io/<owner>/civyk-recall-<name> under the release tag and `latest`, signs it by digest with
+# Sigstore keyless signing (the identity is this workflow) and removes the archives from the
+# release. It needs no secret: GITHUB_TOKEN writes this repository's packages, and the signing
+# certificate comes from the workflow's OIDC token. Actions minutes are free for public repositories.
+#
+# Verify an image:
+#   cosign verify ghcr.io/civyk-official/civyk-recall-server:<tag> \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+#     --certificate-identity-regexp '^https://github.com/civyk-official/civyk-recall/.github/workflows/publish-images.yml@'
+name: Publish images
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag whose image archives to publish"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  packages: write
+  id-token: write
+
+concurrency:
+  group: publish-images-${{ github.event.release.tag_name || inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.release.tag_name || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Download the image archives
+        run: |
+          mkdir images
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p 'image-*.tar.gz' -D images
+          ls -l images
+          test -n "$(ls images)"
+
+      - name: Check the archives against SHA256SUMS
+        run: |
+          gh release download "$TAG" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -D .
+          cd images && grep -E ' \*?image-[a-z]+\.tar\.gz$' ../SHA256SUMS | sha256sum -c -
+
+      - name: Sign in to GitHub Container Registry
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+
+      - name: Push and sign
+        run: |
+          owner=$(echo "${GITHUB_REPOSITORY_OWNER}" | tr '[:upper:]' '[:lower:]')
+          for archive in images/image-*.tar.gz; do
+            name=$(basename "$archive" .tar.gz); name=${name#image-}
+            loaded=$(docker load -i "$archive" | sed -n 's/^Loaded image: //p' | head -1)
+            test -n "$loaded"
+            target=ghcr.io/$owner/civyk-recall-$name
+            docker tag "$loaded" "$target:$TAG"
+            docker tag "$loaded" "$target:latest"
+            docker push "$target:$TAG"
+            docker push "$target:latest"
+            digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$target:$TAG")
+            cosign sign --yes "$digest"
+            echo "$name: $digest" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+      - name: Remove the archives from the release
+        run: |
+          for archive in images/image-*.tar.gz; do
+            gh release delete-asset "$TAG" "$(basename "$archive")" -R "$GITHUB_REPOSITORY" --yes
+          done
