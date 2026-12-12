@@ -2,7 +2,6 @@
 
 [![License: Proprietary](https://img.shields.io/badge/License-Proprietary-red.svg)](LICENSE)
 [![MCP Compatible](https://img.shields.io/badge/MCP-Compatible-purple.svg)](https://modelcontextprotocol.io/)
-[![Images: GHCR](https://img.shields.io/badge/images-ghcr.io-blue.svg)](https://github.com/orgs/civyk-official/packages?repo_name=civyk-recall)
 [![Sigstore](https://img.shields.io/badge/Sigstore-signed-blue.svg)](https://sigstore.dev/)
 
 **Shared memory and code intelligence for AI coding agents.** One server holds what your agents
@@ -109,6 +108,10 @@ extracted structure of committed trees is uploaded. Details: [How it works](docs
 ______________________________________________________________________
 
 ## Quick start
+
+> **Early access.** The server container images are not public yet. To try civyk-recall before
+> they are, open an issue asking for early access. The Windows client is on the
+> [Releases](https://github.com/civyk-official/civyk-recall/releases) page now.
 
 You need Docker with Compose 2.24 or later on the server host, and a Windows x64 developer
 machine.
