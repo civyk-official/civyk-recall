@@ -17,7 +17,8 @@ First public release.
   `ghcr.io/civyk-official/civyk-recall-worker`, signed with cosign (keyless), and a Docker Compose
   deployment with PostgreSQL (pgvector), the `server`, `jobs` and `ops` services, an optional
   `worker` profile for model-backed jobs, an optional `paradedb` profile and an optional Caddy TLS
-  overlay.
+  overlay. The worker image bundles the Codex and Gemini CLIs; Claude Code is installed with npm
+  on the worker's first start, into the `cli-tools` volume.
 - **Windows client**: `civyk-recall` (command line, also answers as `brain`) and
   `civyk-recall-daemon` (indexes working trees, uploads them and keeps the reverse channel to the
   server), published on GitHub Releases with `SHA256SUMS`.
