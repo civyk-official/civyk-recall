@@ -68,11 +68,13 @@ jobs:
             target=ghcr.io/$owner/civyk-recall-$name
             docker tag "$loaded" "$target:$TAG"
             docker tag "$loaded" "$target:latest"
-            docker push "$target:$TAG"
+            # The registry's digest, from the push itself (RepoDigests can also hold the
+            # archive's own name, which points at Docker Hub).
+            digest=$(docker push "$target:$TAG" | sed -n 's/.*digest: \(sha256:[0-9a-f]\{64\}\).*/\1/p' | tail -1)
+            test -n "$digest"
             docker push "$target:latest"
-            digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$target:$TAG")
-            cosign sign --yes "$digest"
-            echo "$name: $digest" >> "$GITHUB_STEP_SUMMARY"
+            cosign sign --yes "$target@$digest"
+            echo "$name: $target@$digest" >> "$GITHUB_STEP_SUMMARY"
           done
 
       - name: Remove the archives from the release
