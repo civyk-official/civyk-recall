@@ -7,6 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0]
+
+### Added
+
+- **Cross-agent coordination (preview, off by default).** The `coord` MCP tool, the
+  `civyk-recall coord` commands and the `/coord` REST routes let live agent sessions from different
+  providers see each other, take leases on shared resources (fencing tokens), announce intents and
+  send each other messages. Turn it on with `RECALL_COORDINATION_ENABLED=true`; while it is off the
+  tool is listed and its calls answer `coordination_disabled`.
+- **Antigravity session history.** `civyk-recall init --agent antigravity` adds Stop and
+  SessionStart hooks that save each Antigravity conversation to your session history, like Claude
+  Code and Codex sessions. Only your prompts and the model's replies are kept; thinking, tool
+  arguments and tool output are not.
+- `civyk-recall rule-check antigravity add|remove` installs or removes the Antigravity
+  SessionStart hook that loads your rule cards at the start of a session.
+
+### Changed
+
+- `civyk-recall init` writes the Antigravity MCP entry to `~/.gemini/config/mcp_config.json`.
+- Code content garbage collection reads only blobs noted as possibly unreferenced, and records
+  without a vector have a partial index, so both scheduled jobs do far less work.
+
+### Fixed
+
+- The daemon uploads the committed head of every reported checkout, so idle repositories no longer
+  leave wiki pages without a source stamp.
+- Agent channels close with a close frame when the server stops.
+
 ## [0.1.0]
 
 First public release.

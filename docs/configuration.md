@@ -43,6 +43,7 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_MIGRATE_ON_START` | `true` | `true`, `false` | Apply pending migrations at start |
 | `RECALL_MIRROR_WEBHOOK_SECRET` (or `_FILE`) | unset | text | HMAC secret of the push webhook `POST /v1/tenants/{tenant}/mirror/webhook`; unset turns the webhook off |
 | `RECALL_MODEL_DOWNLOAD` | `false` | `true`, `false` | Download the local embedding model into the data volume. Off: search stays lexical |
+| `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination (preview): the `coord` tool and `/coord` routes. Any other value stops the server at start |
 | `RUST_LOG` | `info` | tracing filter | Log filter; logs go to standard error |
 
 ### Limits

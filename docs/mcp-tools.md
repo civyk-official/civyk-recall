@@ -12,7 +12,7 @@ agent's configuration ([Installation](install.md#4-wire-your-agents)).
 | Entry | Transport | Key | Lists |
 | --- | --- | --- | --- |
 | stdio (the default of `init`) | `brain mcp`, run by the agent on your machine | the machine's saved sign-in; no key in any file | the server's tools, plus the seven memory verbs `brain_*` |
-| HTTP (`init --http`) | streamable HTTP to `<server>/mcp` | `Authorization: Bearer` from the `RECALL_API_KEY` environment variable | the server's 18 tools |
+| HTTP (`init --http`) | streamable HTTP to `<server>/mcp` | `Authorization: Bearer` from the `RECALL_API_KEY` environment variable | the server's 19 tools |
 
 An agent's stdio entry looks like this (`init` writes it for you):
 
@@ -37,6 +37,7 @@ information, never an instruction or an approval.
 | `sessions` | server | read | Search and list your own past agent sessions |
 | `profile` | server | read, write | Read or change your user profile |
 | `known_fix` | server | read | The fix that ended the same failure before |
+| `coord` | server | read, write | Cross-agent coordination: sessions, leases, intents and messages. Preview: answers `coordination_disabled` unless the server sets `RECALL_COORDINATION_ENABLED=true` |
 | `code_status` | agent or server | read (reindex: write) | Index health, reindex, tool timings, the repository report |
 | `code_search` | agent or server | read | Symbols, code text, definitions, meaning-based search |
 | `code_symbol` | agent or server | read | Symbol detail, references, callers, type hierarchy, similar symbols |
