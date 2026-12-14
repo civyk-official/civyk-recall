@@ -7,6 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
+### Added
+
+- **Cross-agent coordination for Claude Code, Codex and Antigravity.** `civyk-recall init` now wires
+  coordination hooks (`civyk-recall hook coord`) for the three agents. They register each session,
+  report unread peer messages and open conflicts as counts and ids, and refuse a file edit under a
+  peer's lease. Claude Code gets session start, prompt submit, pre-tool-use and session end; Codex
+  gets the first three; Antigravity gets session start, pre-invocation and pre-tool-use (its `Stop`
+  is never used). `--no-coord-hooks` leaves them out.
+- **Machine opt-in.** `civyk-recall coord enforce on|off|status [--all]`. Turning coordination on
+  takes two steps: the server setting `RECALL_COORDINATION_ENABLED=true`, then `coord enforce on` on
+  each machine. Until a machine opts in, its hooks, `rule-check` and the release scripts make no
+  coordination request. Once opted in they fail closed when the server cannot be asked.
+  `coord enforce status` also names coordination hooks wired in Codex that Codex has not yet been
+  told to trust.
+- **Lease guard in `rule-check ask`.** `push`, `deploy` and `migration` are refused on a peer's
+  lease or an open conflict. `--stdin-refs` checks every branch a push updates, and the check counts
+  a lease as yours only when the server confirms the holder from the session token.
+- `civyk-recall coord release-gate` for scripts, and `coord watch`, a bounded poll for unread
+  messages, open conflicts and lease changes.
+- **Daemon heartbeats.** `civyk-recall agent daemon` keeps coordination sessions alive in the
+  background, tied to the agent's own process, with no requests while coordination is off.
+- **Screens.** The Health page has a Coordination panel with the active leases and an admin Force
+  release. The Inbox lists open conflicts under Needs a decision (award to one session, or dismiss)
+  and shows peer messages read-only. The Sidebar's Inbox count includes open conflicts.
+- `brain start` adds a short Coordination section (counts, ids and resource tags, never peer text)
+  while the server has coordination on.
+- New guide, [Cross-agent coordination](docs/coordination.md), with the two steps, wiring, limits
+  and a short walkthrough. The `coord` MCP tool, the `coord`, `hook coord` and `rule-check`
+  commands and the new client settings (`RECALL_COORD_HOOKS` and others) are documented.
+
+### Changed
+
+- Coordination is no longer called a preview. It is still off by default.
+- `civyk-recall init` prints two notes for you to act on: Codex runs new hooks only after you trust
+  them with `/hooks`, and a new project file such as Claude Code's `.mcp.json` is untracked in git.
+- A coordination session belongs to the agent's own process, found by walking up from the hook to
+  the nearest process named like the provider's agent; without one, hook activity keeps it alive.
+- Open conflicts are dismissed when their sessions end. A session the server marked stale registers
+  again as a new generation (`<id>.gen2`) on its next hook.
+- Antigravity is recognised as a provider and reports its model promptly. The Inbox shows an empty
+  state for peer messages.
+
+### Fixed
+
+- Sessions no longer end early because they were tied to the short-lived process that ran the hook.
+
+### Upgrade notes
+
+- Three migrations, 0091 to 0093, add the coordination tables and run when the server starts, even
+  with coordination off. Coming from 0.2.0, 0092 and 0093 are new. 0092 rewrites the coordination
+  tables' Windows path keys: release or let expire any lease on a network (UNC) path first. 0093
+  adds four columns to the messages table under a 5 s lock timeout. All only add; take a backup
+  first. Rolling back means restoring that backup with the previous server image. See
+  [Operations](docs/operations.md#upgrade).
+- Nothing changes on a machine until its owner runs `civyk-recall coord enforce on` and the server
+  has `RECALL_COORDINATION_ENABLED=true`.
+- The pre-tool-use hook checks file-edit tools, not shell commands: a shell write into a leased path
+  is not refused. The push, deploy and migration checks are the enforcement point.
+
 ## [0.2.0]
 
 ### Added
