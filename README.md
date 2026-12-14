@@ -71,8 +71,8 @@ ______________________________________________________________________
   earlier sessions. The job that mines your sessions for fixes runs only when you set
   `RECALL_LEARNED_FACTS_EVERY_SECS`; a fresh install has none.
 - **Session history.** Your finished Claude Code and Antigravity sessions (the agents `init` wires
-  session-history hooks for) are stored privately for you to list, search and read. Codex, Cursor
-  and other MCP clients are not recorded.
+  session-history hooks for) are stored privately for you to list, search and read. `init` wires no
+  session-history hook for Codex, Cursor or other MCP clients.
 - **Write-path defense.** Credential-shaped text is refused, and text that claims approvals or
   gives orders to agents is held for review instead of stored.
 - **No paid model calls by default.** Every paid model call is behind one switch, off by default,

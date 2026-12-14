@@ -163,8 +163,8 @@ civyk-recall init --agent claude --apply --approved-hash <sha256>
 - `--http` writes the server's HTTP endpoint (`<server>/mcp`) instead, with the key read from the
   `RECALL_API_KEY` environment variable, which the agent's environment must then hold.
 - `--all` configures every supported agent; `--agent` is repeatable.
-- Session history is recorded for Claude Code and Antigravity only. Codex, Cursor and other MCP
-  clients get the memory and code tools but no session history.
+- `init` wires session-history hooks for Claude Code and Antigravity only. Codex, Cursor and other
+  MCP clients get the memory and code tools but no hooks from `init` for session history.
 - For Claude Code, `init` also adds session-history hooks to the project's
   `.claude/settings.local.json` (leave them out with `--no-session-history`). Add that file to
   `.gitignore` if git does not ignore it.
