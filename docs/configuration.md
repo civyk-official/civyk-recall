@@ -95,7 +95,7 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_CONSOLIDATE_EVERY_SECS` | `86400` | Period of consolidation drafts; drafts wait on Review |
 | `RECALL_STANDING_REFRESH_EVERY_SECS` | `86400` | Period of standing-answer drafts |
 | `RECALL_WIKI_REFRESH_EVERY_SECS` | `3600` | How often uploaded wikis are queued for a refresh pass |
-| `RECALL_LEARNED_FACTS_EVERY_SECS` | `0` (off) | Period of the job that turns failure-then-fix pairs in your sessions into learned fixes (`known_fix`) |
+| `RECALL_LEARNED_FACTS_EVERY_SECS` | `0` (off) | Period of the job that turns failure-then-fix pairs in your sessions into learned fixes (`known_fix`); until it is set, `known_fix` and the start packet's learned fixes are empty |
 | `RECALL_ARCHIVE_SWEEP_EVERY_SECS` | `86400` | Archive closed loops, lapsed facts and stale proposals in a write-through `global` bank |
 | `RECALL_PROPOSAL_EXPIRY_EVERY_SECS` | `0` (off) | Archive proposals left unapplied for 14 days |
 | `RECALL_PROFILE_EXPORT_EVERY_SECS` | `600` | Reconcile period of git-exported profiles |

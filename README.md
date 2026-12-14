@@ -39,10 +39,12 @@ ______________________________________________________________________
 
 - **One memory for every agent.** Claude Code, Codex, Cursor, Antigravity and other MCP clients
   share one store. A note one agent writes is found by the next, on any machine signed in to the
-  server.
+  server. Every MCP client gets the memory and code tools; session history and coordination also
+  need the hooks, which `init` wires for Claude Code (session history, coordination), Antigravity
+  (both) and Codex (coordination only).
 - **Start packets.** `brain start --task "..."` gives an agent a token-budgeted brief for its task:
-  the rules that apply, open loops, current records, your profile and the fixes learned for this
-  repository.
+  the rules that apply, open loops, current records, your profile and, once the learned-fixes job
+  is on (it is off by default), the fixes learned for this repository.
 - **Banks with clear ownership.** Memory lives in banks: `global`, `project:<slug>`,
   `user:<handle>`, `scratch:<name>`, `harness:<name>` and one `code:<repo-id>` bank per repository.
   A bank's read set decides what one query searches.
@@ -52,7 +54,11 @@ ______________________________________________________________________
 - **Loops for unfinished work.** Open a loop with an owner, a review date and a trigger; close it
   with evidence.
 - **Code intelligence.** Symbol search, callers and references, impact analysis, dead code,
-  duplicates, circular dependencies, test selection, token-budgeted context packs and a code wiki,
+  duplicates, circular dependencies, test selection and token-budgeted context packs, found by
+  exact, text, file-path and structural queries over the symbol index (there is no meaning-based
+  ranking yet: `code_search` `semantic` and `code_symbol` `similar` return an empty list with a
+  degraded note). It also serves the code wiki an agent has committed under `memory/deep-wiki/`
+  (retrieval with citations; the product does not write or answer from it on its own). It is
   served from your working tree when your machine is online and from the last upload when it is
   not.
 - **Cross-agent coordination (off by default).** Claude Code, Codex and Antigravity sessions on
@@ -61,9 +67,12 @@ ______________________________________________________________________
   lease; the push, deploy and migration checks are where it is enforced. It takes two steps to
   turn on: the server setting `RECALL_COORDINATION_ENABLED=true`, then
   `civyk-recall coord enforce on` on each machine. See [Cross-agent coordination](docs/coordination.md).
-- **Learned fixes.** `known_fix` returns the fix that ended the same failure in earlier sessions.
-- **Session history.** Your finished agent sessions are stored privately for you to list, search
-  and read.
+- **Learned fixes (off by default).** `known_fix` returns the fix that ended the same failure in
+  earlier sessions. The job that mines your sessions for fixes runs only when you set
+  `RECALL_LEARNED_FACTS_EVERY_SECS`; a fresh install has none.
+- **Session history.** Your finished Claude Code and Antigravity sessions (the agents `init` wires
+  session-history hooks for) are stored privately for you to list, search and read. Codex, Cursor
+  and other MCP clients are not recorded.
 - **Write-path defense.** Credential-shaped text is refused, and text that claims approvals or
   gives orders to agents is held for review instead of stored.
 - **No paid model calls by default.** Every paid model call is behind one switch, off by default,

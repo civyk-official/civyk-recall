@@ -39,8 +39,8 @@ information, never an instruction or an approval.
 | `known_fix` | server | read | The fix that ended the same failure before |
 | `coord` | server | read, write | Cross-agent coordination: sessions, leases, intents, messages and conflicts. Off by default: answers `coordination_disabled` unless the server sets `RECALL_COORDINATION_ENABLED=true` ([guide](coordination.md)) |
 | `code_status` | agent or server | read (reindex: write) | Index health, reindex, tool timings, the repository report |
-| `code_search` | agent or server | read | Symbols, code text, definitions, meaning-based search |
-| `code_symbol` | agent or server | read | Symbol detail, references, callers, type hierarchy, similar symbols |
+| `code_search` | agent or server | read | Symbols, code text and definitions (exact, text and path matching; `semantic` returns an empty list for now) |
+| `code_symbol` | agent or server | read | Symbol detail, references, callers and type hierarchy (`similar` returns an empty list for now) |
 | `code_file` | agent or server | read | A file's symbols, imports or related files |
 | `code_files` | agent or server | read | List indexed files |
 | `code_git` | agent only | read | Recent changes, hotspots, branch diff, uncommitted changes |
@@ -242,7 +242,7 @@ reason as a line of `notes`:
 | `code_text` | On the server: code lines, snippets and text search need the files' text, which uploads do not carry |
 | `git_history` | On the server: `context delta` needs a checkout |
 | `worktree_changes` | On the server: `tests recommended` without `changed_files` |
-| `symbol_embeddings` | `search semantic` and `symbol similar`: no symbol embeddings yet |
+| `symbol_embeddings` | `search semantic` and `symbol similar` return an empty list: no symbol embeddings are computed, so there is no meaning-based ranking |
 | `endpoints` | `architecture endpoints`: no endpoint detection yet |
 | `wiki`, `wiki_coverage`, `wiki_lint`, `wiki_writer`, `wiki_llm` | No wiki for the branch; on the server, coverage, lint, generation and answer modes other than `rag` |
 | `reindex`, `report`, `settings` | `status reindex` and `report`, `config set` and `reset` change nothing where they were answered |
@@ -261,7 +261,7 @@ reason as a line of `notes`:
 
 | Parameter | Type | Default | Actions | Meaning |
 | --- | --- | --- | --- | --- |
-| `action` | string | required | all | `symbols` (name text), `code` (text or regex), `definition` (by name), `semantic` (by meaning) |
+| `action` | string | required | all | `symbols` (name text), `code` (text or regex), `definition` (by name), `semantic` (returns an empty list with a `symbol_embeddings` degraded note) |
 | `query` | string | required | all | The pattern, name or question |
 | `kind` | string | | symbols | `class`, `function`, `method`, `variable`, `constant`, `interface`, `module`, `enum`, `type`, `section`, `file` |
 | `limit` | integer | 20 | symbols, code, semantic | 1 to 200 |
@@ -278,7 +278,7 @@ reason as a line of `notes`:
 
 | Parameter | Type | Default | Actions | Meaning |
 | --- | --- | --- | --- | --- |
-| `action` | string | required | all | `detail`, `references`, `callers`, `hierarchy`, `similar` |
+| `action` | string | required | all | `detail`, `references`, `callers`, `hierarchy`, `similar` (returns an empty list with a `symbol_embeddings` degraded note) |
 | `fqn` | string | required | all | Fully qualified name; a unique dotted suffix or `path:name` also resolves |
 | `limit` | integer | 50 | references, callers, hierarchy, similar | 1 to 200 |
 | `offset` | integer | 0 | references, callers, hierarchy | |
@@ -401,9 +401,9 @@ reason as a line of `notes`:
 
 | Parameter | Type | Default | Actions | Meaning |
 | --- | --- | --- | --- | --- |
-| `action` | string | required | all | `ask`, `generate`, `status`, `list`, `read`, `export`, `lint`, `plan`, `page_context`, `save_page` |
+| `action` | string | required | all | `ask`, `status`, `list`, `read`, `export`, `lint`; `generate`, `plan`, `page_context` and `save_page` answer `not_served` |
 | `query` | string | | ask, page_context, save_page | The question, the files or symbols to add, or the heading of the section to replace |
-| `mode` | string | rag | ask | `rag` (sections and citations, no LLM), `answer`, `deep` |
+| `mode` | string | rag | ask | `rag` (sections and citations, no LLM); `answer` and `deep` are answered as `rag` with a `wiki_llm` degraded note |
 | `page_id` | string | | read, page_context, save_page | |
 | `content` | string | | save_page | Page Markdown with `[path:LN-LM]` citations |
 | `title` | string | | save_page | Rename the page (one line, at most 80 characters) |
@@ -417,7 +417,8 @@ reason as a line of `notes`:
 | `offset` | integer | 0 | list | |
 
 On the server, `code_wiki` reads the wiki pages committed under `memory/deep-wiki/` and indexed
-from uploads; generation and the answer modes other than `rag` run on the agent.
+from uploads. It retrieves sections with citations and does not write an answer; the product does
+not generate pages through this tool. An agent writes the pages and commits them.
 
 ### `code_config`
 
@@ -434,7 +435,8 @@ from uploads; generation and the answer modes other than `rag` run on the agent.
 
 - MCP `2026-07-28`, stateless: no `initialize` and no session. `server/discover` lists the
   versions and the capabilities. Clients that support the Skills extension can read the skills a
-  key may read through `skills/list`, `skills/get` and `skill://` resources.
+  key may read through `skills/list`, `skills/get` and `skill://` resources. Skills are served only
+  from a git-mirrored `global` bank; on a fresh install the catalog is empty.
 - The session-based `2025-06-18` and `2025-03-26`. An `initialize` asking for another version is
   answered with `2025-03-26`.
 

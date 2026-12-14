@@ -420,7 +420,7 @@ names it.
 ### Other verbs
 
 `check links`, `validate`, `verify-archive`, `receipt`, `aliases`, `generate`, `doctor check`,
-`doctor verify`, `doctor lock`, `ingest`, `skills list|check|sync`, `clean`, `expire`, `sweep`,
+`doctor verify`, `doctor lock`, `ingest`, `skills list|check|sync` (`sync` copies `SKILL.md` folders from a local brain checkout into the skill folders of Claude Code, Codex and Gemini CLI, not Antigravity), `clean`, `expire`, `sweep`,
 `recover` and `transaction` maintain a checkout. `brain <verb> --help` prints each one's grammar.
 
 ## Your data on the server
@@ -528,5 +528,5 @@ Providers and Spend screens of the web UI do the same.
 | `provider list \| register \| terms \| accept \| revoke \| enable \| disable \| set-key` | Register a provider, accept its terms, store its key (read from standard input, never an argument), enable it |
 
 Global options go before the command: `--database-url URL`, `--tenant NAME` (default `default`)
-and `--json`. The roles are `summarize`, `consolidate`, `wiki_generate`, `wiki_ask`,
-`standing_answer`, `classify`, `rerank`, `embed`, `judge` and `benchmark_answer`.
+and `--json`. The roles are `summarize`, `consolidate`, `wiki_generate`, `wiki_ask`
+(declared, but nothing calls it yet), `standing_answer`, `classify`, `rerank`, `embed`, `judge` and `benchmark_answer`.

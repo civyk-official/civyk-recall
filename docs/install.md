@@ -44,9 +44,11 @@ in [Configuration](configuration.md); running the server day to day is in
 
    The server starts once Postgres is healthy and applies the database migrations. `jobs` and
    `ops` start once the server is healthy.
-5. For semantic search, let `jobs` download the local embedding model (about 91 MB, checked by size
-   and SHA-256): add `RECALL_MODEL_DOWNLOAD=true` to `.env` and run `docker compose up -d` again.
-   Without it, search stays lexical.
+5. Optional: let `jobs` download the local embedding model (about 91 MB, checked by size and
+   SHA-256): add `RECALL_MODEL_DOWNLOAD=true` to `.env` and run `docker compose up -d` again. It
+   computes record embeddings, but memory search stays exact plus lexical unless a caller selects
+   the semantic channel and sends a query embedding, which no client does today. Without the
+   model, search is lexical too.
 6. Issue the first admin key. It is printed once, alone on standard output:
 
    ```sh
@@ -161,6 +163,8 @@ civyk-recall init --agent claude --apply --approved-hash <sha256>
 - `--http` writes the server's HTTP endpoint (`<server>/mcp`) instead, with the key read from the
   `RECALL_API_KEY` environment variable, which the agent's environment must then hold.
 - `--all` configures every supported agent; `--agent` is repeatable.
+- Session history is recorded for Claude Code and Antigravity only. Codex, Cursor and other MCP
+  clients get the memory and code tools but no session history.
 - For Claude Code, `init` also adds session-history hooks to the project's
   `.claude/settings.local.json` (leave them out with `--no-session-history`). Add that file to
   `.gitignore` if git does not ignore it.
