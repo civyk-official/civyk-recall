@@ -124,6 +124,15 @@ committed trees to the server, which stores it in the repository's `code:<repo-i
 tree content is uploaded only when the bank's code policy allows it and you turn on
 `RECALL_UPLOAD_WORKTREE`.
 
+- **Parsed languages and formats.** The daemon parses these with a tree-sitter grammar:
+
+  | Kind | Languages and formats | File extensions |
+  | --- | --- | --- |
+  | Code (11) | Python, JavaScript, TypeScript (with TSX), Java, Go, C#, Rust, Ruby, PHP, C, C++ | `.py`, `.js`/`.jsx`/`.mjs`/`.cjs`, `.ts`/`.mts`/`.cts`/`.tsx`, `.java`, `.go`, `.cs`, `.rs`, `.rb`, `.php`, `.c`/`.h`, `.cpp`/`.cc`/`.cxx`/`.hpp`/`.hh` |
+  | Data and docs (5) | JSON, YAML, TOML, XML, Markdown | `.json`, `.yml`/`.yaml`, `.toml`, `.xml` and .NET project files, `.md`/`.markdown` |
+
+  A `.h` header is parsed with the C grammar. Kotlin, Scala, Swift, Dart, Elixir, Vue and SQL files,
+  Dockerfiles and Makefiles are recognised but not parsed, so they yield no symbols.
 - **Repository identity** comes from the normalised origin URL, else from the root commits, else
   from the machine and path. Content is shared across branches, worktrees and machines within one
   tenant, never across tenants.

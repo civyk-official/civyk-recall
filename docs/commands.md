@@ -126,6 +126,49 @@ you run `civyk-recall coord enforce on`. Two things the apply prints need you:
 - A new project file such as Claude Code's `.mcp.json` shows as untracked in git. Commit it, or add
   it to `.git/info/exclude` or `.gitignore`; `init` edits neither.
 
+**Supported agents.** `init` writes the `civyk-recall` entry into the file of 21 agents. A project file
+is relative to the project folder (`--project`), a home file to your home (`--home`):
+
+| `--agent` | Agent | Scope | File `init` writes |
+| --- | --- | --- | --- |
+| `claude` | Claude Code | project | `.mcp.json` |
+| `cursor` | Cursor | project | `.cursor/mcp.json` |
+| `copilot` | GitHub Copilot (VS Code) | project | `.vscode/mcp.json` |
+| `windsurf` | Windsurf | home | `.codeium/windsurf/mcp_config.json` |
+| `gemini` | Gemini CLI | project | `.gemini/settings.json` |
+| `qwen` | Qwen Code | project | `.qwen/settings.json` |
+| `codex` | Codex CLI | home | `.codex/config.toml` |
+| `opencode` | OpenCode | project | `opencode.json` |
+| `roo` | Roo Code | project | `.roo/mcp.json` |
+| `kilocode` | Kilo Code | project | `.kilocode/mcp.json` |
+| `crush` | Crush | project | `crush.json` |
+| `cline` | Cline | home | `.cline/data/settings/cline_mcp_settings.json` |
+| `continue` | Continue | project | `.continue/mcpServers/civyk-recall.yaml` |
+| `zed` | Zed | project | `.zed/settings.json` |
+| `junie` | JetBrains Junie | project | `.junie/mcp/mcp.json` |
+| `q` | Amazon Q Developer CLI | project | `.amazonq/mcp.json` |
+| `antigravity` | Google Antigravity | home | `.gemini/config/mcp_config.json` |
+| `kiro` | Kiro | project | `.kiro/settings/mcp.json` |
+| `copilot-cli` | GitHub Copilot CLI | home | `.copilot/mcp-config.json` |
+| `visualstudio` | Visual Studio | project | `.vs/mcp.json` |
+| `amp` | Amp | home | `.config/amp/settings.json` |
+
+For 6 more agents there is no verified file to write: `init` prints the snippet to paste, in the
+plan's manual list:
+
+| `--agent` | Agent | Where to paste it |
+| --- | --- | --- |
+| `jetbrains` | JetBrains AI Assistant | Settings, Tools, AI Assistant, Model Context Protocol: add as JSON |
+| `augment` | Augment | Settings panel, MCP, import JSON |
+| `goose` | Goose | under `extensions:` in `~/.config/goose/config.yaml` |
+| `trae` | Trae | AI panel, MCP, Add manually |
+| `warp` | Warp | Settings, AI, MCP servers, Add |
+| `codebuddy` | CodeBuddy | MCP settings, Add |
+
+The aliases `cursor-agent`, `auggie`, `vscode` and `amazonq` name `cursor`, `augment`, `copilot` and
+`q`. A file `init` cannot merge (for example a settings file with comments) also moves to the manual
+list with its snippet, and is left alone.
+
 ```console
 $ civyk-recall init --list
 claude        http  project .mcp.json                                     Claude Code
