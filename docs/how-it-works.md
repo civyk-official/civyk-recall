@@ -126,7 +126,8 @@ tree content is uploaded only when the bank's code policy allows it and you turn
 One server process answers:
 
 - REST under `/v1/...` (the CLI and the web UI use it);
-- MCP at `/mcp`: one MCP server named `civyk-recall`, with the memory tools and the `code_*` tools;
+- MCP at `/mcp`: one MCP server named `civyk-recall`, with the memory tools, the `coord` tool and
+  the `code_*` tools;
 - the web UI at `/`, and the device login page at `/device`;
 - `/healthz`, `/readyz` and `/metrics`.
 
@@ -150,6 +151,11 @@ into a local spool and is sent later: `civyk-recall agent spool status` shows it
 `civyk-recall agent spool drain` sends it. The stdio shim falls back to the local checkout of a
 governed bank for reads.
 
+**Coordination hooks.** For Claude Code, Codex and Antigravity, `init` also wires hooks that register
+each agent session with the server and check a file edit, push or deploy against what other
+sessions hold ([Cross-agent coordination](coordination.md)). They do nothing until the server has
+`RECALL_COORDINATION_ENABLED=true` and the machine's owner has run `civyk-recall coord enforce on`.
+
 ## MCP protocol versions
 
 `/mcp` serves MCP `2026-07-28` (stateless: no `initialize`, no session) and the session-based
@@ -170,6 +176,13 @@ Both, from one server: a REST API under `/v1` and MCP at `/mcp`.
 No. Writing and searching make no remote model call. Optional model passes (consolidation drafts,
 wiki drafts, clustering, an injection check) run only in the `worker` profile and, for paid
 providers, only when you turn on the paid switch.
+
+**Can agents see each other while they work?**
+Yes, through [cross-agent coordination](coordination.md): live sessions, leases on shared
+resources (a deploy, a release, a branch, a set of files) with fencing tokens, intents and peer
+messages, across Claude Code, Codex and Antigravity. It is off by default. The server needs
+`RECALL_COORDINATION_ENABLED=true`, and each machine then opts in with `civyk-recall coord enforce
+on`; until both are done nothing is asked of the server and a push or deploy behaves as before.
 
 **Can I use it from several machines?**
 Yes. One server serves every machine; each machine gets its own key from the device login and can

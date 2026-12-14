@@ -43,7 +43,7 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_MIGRATE_ON_START` | `true` | `true`, `false` | Apply pending migrations at start |
 | `RECALL_MIRROR_WEBHOOK_SECRET` (or `_FILE`) | unset | text | HMAC secret of the push webhook `POST /v1/tenants/{tenant}/mirror/webhook`; unset turns the webhook off |
 | `RECALL_MODEL_DOWNLOAD` | `false` | `true`, `false` | Download the local embedding model into the data volume. Off: search stays lexical |
-| `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination (preview): the `coord` tool and `/coord` routes. Any other value stops the server at start |
+| `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination: the `coord` tool and `/coord` routes. Off by default; turning it on is the first of [two steps](coordination.md#turn-it-on-two-steps). Any other value stops the server at start |
 | `RUST_LOG` | `info` | tracing filter | Log filter; logs go to standard error |
 
 ### Limits
@@ -162,6 +162,13 @@ Read by `civyk-recall` and `civyk-recall-daemon` on a developer machine.
 | `RECALL_CHANNEL` | on | `off` uses plain heartbeats instead of the reverse channel |
 | `RECALL_SESSION_HISTORY` | on | `off` turns the session-history writer off |
 | `RECALL_SESSION_USAGE` | on | `off` stops the scan of Claude Code and Codex transcript folders for usage numbers (tokens, times, the repository; no session text) |
+| `RECALL_COORD_HOOKS` | on | `off`, `0` or `false` turns the [coordination](coordination.md) hooks off silently |
+| `RECALL_COORD_SESSION_TOKEN` | the stored token | The coordination session token for `coord` commands, when it is not in the file `coord heartbeat` stored |
+| `RECALL_COORD_SESSION_ID` | none | The session id the coordination hooks and `rule-check` use when their input names none |
+| `RECALL_COORD_FENCING_TOKEN` | none | The fencing token `rule-check ask` uses when `--fencing-token` is not given |
+| `RECALL_COORD_DEPLOY_TARGET` | none | The deploy target slug for `rule-check ask deploy` |
+| `RECALL_COORD_MODEL` | `unknown` | The model name a coordination session reports when neither the hook's input nor the transcript names one |
+| `RECALL_COORD_OWNER_PID` | the agent's process | The process id a coordination session is bound to; the session ends when it exits |
 | `RECALL_DAEMON_EXE` | `civyk-recall-daemon` next to `civyk-recall` | The daemon executable |
 | `CIVYK_BRAIN` | none | A local checkout of a governed bank's repository, for the memory verbs |
 | `CIVYK_BRAIN_CONFIG` | `%APPDATA%\civyk\brain.json` | The host configuration file (`root` and `settings`) |

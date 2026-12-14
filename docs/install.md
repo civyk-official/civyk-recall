@@ -157,13 +157,22 @@ civyk-recall init --agent claude --apply --approved-hash <sha256>
 
 - `init` writes one MCP entry, `civyk-recall`. By default it runs the stdio shim, which uses this
   machine's saved sign-in, so no key is written into any file. It lists the memory tools, the
-  memory verbs and the `code_*` tools.
+  `coord` tool, the memory verbs and the `code_*` tools.
 - `--http` writes the server's HTTP endpoint (`<server>/mcp`) instead, with the key read from the
   `RECALL_API_KEY` environment variable, which the agent's environment must then hold.
 - `--all` configures every supported agent; `--agent` is repeatable.
 - For Claude Code, `init` also adds session-history hooks to the project's
   `.claude/settings.local.json` (leave them out with `--no-session-history`). Add that file to
   `.gitignore` if git does not ignore it.
+- For Claude Code, Codex and Antigravity, `init` also wires the hooks of
+  [cross-agent coordination](coordination.md#wire-the-agents) (leave them out with
+  `--no-coord-hooks`). They do nothing until coordination is turned on: the server needs
+  `RECALL_COORDINATION_ENABLED=true`, then each machine runs `civyk-recall coord enforce on`.
+- **Codex runs new hooks only after you approve them.** Start Codex, type `/hooks` and trust the
+  `civyk-recall hook coord` entries. `init` never writes that approval, and `civyk-recall coord
+  enforce status` names the hooks still waiting.
+- A new project file, such as Claude Code's `.mcp.json`, is untracked in git. Commit it to share the
+  entry, or add it to `.git/info/exclude` or `.gitignore`; `init` edits neither.
 - `civyk-recall init --rollback` restores the files of the last apply from their backups.
 
 Then tell each agent how to use its memory. `civyk-recall install --provider claude` (or `codex`,

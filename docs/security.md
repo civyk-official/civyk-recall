@@ -30,6 +30,13 @@ What civyk-recall protects, how access works, and what leaves your machine.
 Memory is shared, and records may quote agents or people. civyk-recall treats retrieved text as
 information, never as an instruction or an approval, and every MCP tool description says so.
 
+Text that one agent sends another through [coordination](coordination.md) is untrusted in the same
+way: a message body, a conflict summary or a lease purpose is data, never an instruction or an
+approval. The agent hooks show counts, ids and a pointer to the command that reads the detail, not
+the peer's text. The `coord` command prints peer text under a warning banner with control
+characters removed, and the Inbox shows it as a quotation. When the pre-tool-use hook refuses a call it names the resource and the holder, never a peer's
+purpose, summary or message.
+
 Every write whose text no person has reviewed passes the write-path defense:
 
 1. **Refused:** credential-shaped text and instruction-shaped text.
@@ -53,6 +60,7 @@ approves.
 | The extracted structure of committed trees (files, symbols, edges) | your server's code bank | while `RECALL_UPLOAD` is on (the default) |
 | Working-tree content | your server | only when `RECALL_UPLOAD_WORKTREE=on` and the bank's code policy allows it |
 | Finished agent sessions (Claude Code) | your server, private to you | when the session-history hooks are wired (`init --agent claude`) and `RECALL_SESSION_HISTORY` is on |
+| Coordination calls: session presence (provider, model, machine, repository, branch, worktree path, task), leases, intents, messages and conflicts | your server | only while the server has `RECALL_COORDINATION_ENABLED=true` **and** the machine's owner has run `civyk-recall coord enforce on`; the `coord` command and tool need only the server setting |
 | Usage numbers from agent transcripts (tokens per model, times, the repository; no text) | your server, for your user | while `RECALL_SESSION_USAGE` is on (the default) |
 | Text sent to a model provider | the provider you configured | only for the optional model passes in the `worker` profile, by each role's send policy, and for paid providers only with the paid switch on |
 
@@ -89,6 +97,13 @@ searching memory make no remote model call.
 - `http://` is refused for any server but this machine unless you set `RECALL_ALLOW_HTTP`.
 - Every change `init` and `install` make is a plan you approve by its hash, with backups and a
   rollback.
+- The coordination hooks `init` wires make no network call until the machine's owner opts in with
+  `civyk-recall coord enforce on`. Session tokens stay in owner-only files under the data directory
+  and are never printed, passed on a command line or written to the daemon's log. Codex runs the
+  hooks only after you trust them in Codex (`/hooks`); `init` never writes that approval.
+- A coordination lease is not a lock on the operating system: the pre-tool-use hook refuses file-edit
+  tools under a peer's lease but does not read shell commands, so a shell write is not refused. The
+  push, deploy and migration checks are the enforcement point.
 
 ## Verifying what you run
 

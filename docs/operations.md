@@ -54,6 +54,37 @@ it. Quote the id when you trace a failed call.
   then drains the requests in flight for at most 20 s. A worker gives running jobs 20 s and hands
   the rest back to the queue. The services have a 30 s `stop_grace_period`.
 
+## Cross-agent coordination
+
+[Coordination](coordination.md) lets live agent sessions see each other, take leases and message
+each other. It is off by default and takes two steps.
+
+| Where | Switch | Effect |
+| --- | --- | --- |
+| Server | `RECALL_COORDINATION_ENABLED=true` in `.env`, then `docker compose up -d` | The `/coord` routes, the `coord` tool and the Health and Inbox panels work. Off: `coordination_disabled` and no panels |
+| Each machine | `civyk-recall coord enforce on` | That machine's agent hooks, `rule-check` and release scripts ask the server. Not on: they make no coordination request |
+
+- **Check it.** `civyk-recall coord status` (or `GET /v1/tenants/{t}/coord/status`, which answers
+  200 even when off) gives `enabled` and the counts of live sessions, leases, intents and open
+  conflicts. The Health page shows the same in a **Coordination** panel, with each active lease,
+  its fencing token and the time left. An admin can **Force release** a lease there.
+- **Open conflicts** appear in the Inbox under **Needs a decision**; an admin awards the resource
+  to one session or dismisses the conflict. Conflicts of ended sessions are dismissed for you.
+- **On a developer machine,** `civyk-recall agent daemon` keeps each registered session's
+  heartbeat, tied to the agent's own process. It does nothing, and makes no request, while
+  coordination is off or no session is tracked. When it registers a session it logs one line:
+  `coord session <id> registered: provider=<p> owner_pid=<pid|none> exe=<name|-> via=<ancestor|flag|env|fallback>`.
+  `owner_pid=none` means no agent process was found and hook activity keeps the session alive.
+- **Turn it off.** Set `RECALL_COORDINATION_ENABLED=false` and recreate the server: the routes go
+  quiet and a machine that is opted in finds coordination off and carries on without it. To stop
+  one machine, `civyk-recall coord enforce off`, or set `RECALL_COORD_HOOKS=off` for the hooks only.
+- **Fails closed.** A machine that has opted in refuses a push, deploy or migration check when the
+  server cannot be asked (an outage, a timeout, a 5xx) or answers without a plain `enabled`. If the
+  server is down and you must go on, run `civyk-recall coord enforce off` on that machine and
+  `coord enforce on` again once the server is back.
+- **A Codex hook that never fires** is usually one Codex has not been told to trust. Run
+  `civyk-recall coord enforce status`; it names the hooks waiting for `/hooks` approval in Codex.
+
 ## Upgrade
 
 1. Take a backup with the running version and copy it off the host:
@@ -69,6 +100,14 @@ it. Quote the id when you trace a failed call.
 
    The new server applies the new migrations at start; one server migrates while others wait.
    `jobs`, `worker` and `ops` start after the server is healthy and never migrate.
+
+   Migrations 0091 to 0093 add cross-agent coordination and run even while coordination is off. All
+   three only add. 0091 (arriving in 0.2.0) takes a brief exclusive lock on the `api_keys` table,
+   which every signed-in call reads, so apply it in a restart, after the backup of step 1. 0092
+   rewrites and de-duplicates the Windows path keys of the coordination tables: let any active
+   lease on a network (UNC) path expire or release it first. It touches nothing else. 0093 adds four
+   columns to the coordination messages under a 5 s lock timeout; messages sent before it are marked
+   `recipient_scope_captured = false`. Coming from 0.1.0, all three run; from 0.2.0, 0092 and 0093.
 5. Read the server's start-up log for `NOTICE` lines from the migrations:
    `docker compose logs server`.
 6. With the LAN HTTPS proxy on, recreate it so it reads its current Caddyfile:
@@ -95,7 +134,7 @@ not get past that with `RECALL_MIGRATE_ON_START=false`. To roll back:
    added can make the restore fail.
 4. Start the stack and check `/readyz`.
 
-Writes accepted between the upgrade and the rollback are lost for database-only data. Governed
+Writes accepted between the upgrade and the rollback are lost for database-only data. That includes coordination sessions, leases and messages made after the upgrade; they are short-lived and agents register again on their next hook. Governed
 banks lose nothing: git is canonical, and the restored mirror pulls the newer commits again.
 
 ## Maintenance

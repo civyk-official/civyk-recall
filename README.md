@@ -23,7 +23,8 @@ civyk-recall has five parts:
   `civyk-recall-daemon.exe` indexes your working trees locally, uploads what it extracted, and
   answers code questions about your checkout over a reverse channel to the server.
 - **MCP tools.** Agents connect to one MCP server named `civyk-recall`. It lists the memory tools
-  (`search`, `show`, `sessions`, `profile`, `known_fix`) and 13 code tools named `code_*`
+  (`search`, `show`, `sessions`, `profile`, `known_fix`), the `coord` tool for cross-agent
+  coordination (off by default) and 13 code tools named `code_*`
   (`code_search`, `code_symbol`, `code_explore`, `code_context` and the rest). The local stdio
   entry adds the memory verbs `brain_start`, `brain_find`, `brain_show`, `brain_note`,
   `brain_loop`, `brain_status` and `brain_help`.
@@ -54,6 +55,12 @@ ______________________________________________________________________
   duplicates, circular dependencies, test selection, token-budgeted context packs and a code wiki,
   served from your working tree when your machine is online and from the last upload when it is
   not.
+- **Cross-agent coordination (off by default).** Claude Code, Codex and Antigravity sessions on
+  one repository see each other, take leases on shared resources (a deploy, a branch, a set of
+  files), announce intents and send each other messages. A hook refuses a file edit under a peer's
+  lease; the push, deploy and migration checks are where it is enforced. It takes two steps to
+  turn on: the server setting `RECALL_COORDINATION_ENABLED=true`, then
+  `civyk-recall coord enforce on` on each machine. See [Cross-agent coordination](docs/coordination.md).
 - **Learned fixes.** `known_fix` returns the fix that ended the same failure in earlier sessions.
 - **Session history.** Your finished agent sessions are stored privately for you to list, search
   and read.
@@ -175,6 +182,12 @@ civyk-recall init --agent claude --apply --approved-hash <sha256>
 stdio entry, which uses this machine's saved sign-in, so no key is written into any file. Restart
 the agent, then ask it to call `brain_start` for its task.
 
+For Claude Code, Codex and Antigravity, `init` also wires hooks for
+[cross-agent coordination](docs/coordination.md). They do nothing until coordination is turned on
+in two steps (the server setting, then `civyk-recall coord enforce on` on the machine). Codex runs
+them only after you approve them in Codex with `/hooks`, and Claude Code's new `.mcp.json` shows as
+untracked in git.
+
 The full walkthrough, with other machines, HTTPS and the code daemon, is in
 [Installation](docs/install.md).
 
@@ -202,6 +215,7 @@ ______________________________________________________________________
 | --- | --- |
 | [How it works](docs/how-it-works.md) | The containers, banks and read sets, governed banks, retrieval, the code index, how agents connect |
 | [Installation](docs/install.md) | Server, Windows client, sign-in, agent wiring, HTTPS for other machines, uninstall |
+| [Cross-agent coordination](docs/coordination.md) | What coordination gives agents, the two steps to turn it on, wiring, limits and a walkthrough |
 | [Commands](docs/commands.md) | `civyk-recall`, the memory verbs, `civyk-recall-server`, `civyk-recall-models`, `civyk-recall-daemon` |
 | [MCP tools](docs/mcp-tools.md) | The `civyk-recall` MCP server, every tool and its parameters, protocol versions, limits |
 | [Configuration](docs/configuration.md) | Every server setting and client setting |

@@ -114,6 +114,17 @@ a backup journal.
 | `--home DIR` | your home | The home for home-scoped agents |
 | `--no-session-history` | off | Leave out Claude Code's session-history hooks |
 | `--no-stuck-guard` | off | Leave out Claude Code's stuck-agent guard hooks |
+| `--no-coord-hooks` | off | Leave out the [coordination](coordination.md) hooks that `init` otherwise wires for Claude Code, Codex and Antigravity |
+
+`init` also wires the [cross-agent coordination](coordination.md#wire-the-agents) hooks (`hook coord`)
+for Claude Code (the project's `.claude/settings.local.json`), Codex (`~/.codex/config.toml`) and
+Antigravity (`~/.gemini/config/hooks.json`). They do nothing until the server has coordination on and
+you run `civyk-recall coord enforce on`. Two things the apply prints need you:
+
+- Codex runs a new or changed hook only after you trust it in Codex with `/hooks`. `init` never
+  writes that approval; `civyk-recall coord enforce status` names the hooks still waiting.
+- A new project file such as Claude Code's `.mcp.json` shows as untracked in git. Commit it, or add
+  it to `.git/info/exclude` or `.gitignore`; `init` edits neither.
 
 ```console
 $ civyk-recall init --list
@@ -143,6 +154,126 @@ Proposes, from your session history, the other MCP servers and skills that your 
 repository load but never use, and trims the ones you approve in the project's
 `.claude/settings.local.json`. civyk-recall's own server and skills and your protect list are never
 trimmed. `tools trim --restore` removes every entry it wrote.
+
+## Cross-agent coordination
+
+How the parts fit, with a walkthrough, is in [Cross-agent coordination](coordination.md). It is off
+until the server sets `RECALL_COORDINATION_ENABLED=true` and each machine's owner runs
+`civyk-recall coord enforce on`.
+
+### `civyk-recall coord`
+
+Presence, leases, intents, peer messages and conflicts over the server's `/coord` routes, with this
+machine's saved sign-in (or `--data-dir`). While the server has coordination off, calls answer
+`coordination_disabled` and exit 4. Enforcement on this machine (the agent hooks, the `rule-check`
+push, deploy and migration checks and the release scripts) stays dormant until the owner opts in
+with `coord enforce on`: before that nothing asks the server. Once opted in, it fails closed when
+the server cannot answer.
+
+| Subcommand | Purpose |
+| --- | --- |
+| `status` | Whether coordination is on, live counts and the caps |
+| `enforce on\|off\|status [--all]` | Opt this machine in for the signed-in server and tenant, opt it out (`off --all` clears every opt-in) or show it. The opt-in is an owner-only file under `<data dir>/coord-enforce/`. Each form also reads Codex's `config.toml` (`CODEX_HOME`, else `~/.codex`) and names coordination hooks wired there that Codex has not trusted yet (`--json`: `codex_hooks.wired`, `codex_hooks.untrusted`); approve them in Codex with `/hooks` |
+| `release-gate` | For scripts: prints `dormant` (not opted in, no server, or the server says coordination is off) or `active`; exits 4 when opted in and the status cannot be read |
+| `heartbeat --session ID --provider P --model M [--machine ID] [--repo-id R] [--project SLUG] [--branch B] [--worktree PATH] [--task TEXT] [--interval 10-600]` | Register or refresh a live session. The session token is stored in an owner-only file under `<data dir>/coord-sessions/` and never printed |
+| `sessions [--include-stale] [--provider P] [--repo-id R] [--project SLUG] [--limit 1-200]` | List sessions and their priority |
+| `end --session ID` | End a session: its leases are released and its intents cancelled |
+| `priority --session ID --value 0..3\|clear` | Admin: set or clear a priority override (0 highest) |
+| `lease acquire --session ID --resource RES... [--ttl 10-3600] [--purpose TEXT]` | Take one or more leases at once; a refused resource takes none |
+| `lease renew --session ID --resource RES --fencing-token N [--ttl 10-3600]` | Extend a lease |
+| `lease release --resource RES [--session ID] [--fencing-token N]` | Release a lease. `--force` (the holder's user or an admin) needs `--expected-fencing-token` |
+| `lease verify --resource RES --session ID --fencing-token N [--commit-token]` | Check a fencing token; `--commit-token` also advances the server's watermark |
+| `lease list [--resource RES] [--holder ID] [--include-expired] [--limit 1-200]` | List leases |
+| `intent announce --session ID --action ACT --resource RES... --summary TEXT [--ttl 60-14400]` | Announce work (`deploy`, `release`, `migration`, `edit`, `merge`, `gc` or `other`) and see overlaps |
+| `intent list [--status S] [--session ID] [--resource RES] [--limit 1-200]` | List intents |
+| `intent complete --intent ID [--status completed\|cancelled]` | Finish or cancel an intent |
+| `msg send --session ID --scope direct\|topic\|broadcast --body TEXT [--to ID] [--topic T] [--kind info\|announcement\|question\|handoff\|conflict] [--ttl 60-86400]` | Send a peer message |
+| `msg inbox [--session ID] [--scope S] [--topic T] [--kind K] [--unread-only] [--include-sent] [--limit 1-200]` | List messages |
+| `msg ack --message ID --session ID` | Acknowledge a message |
+| `conflict report --session ID --resource RES --peer ID --summary TEXT` | Report a clash with a peer |
+| `conflict list [--status open\|resolved_awarded\|resolved_dismissed] [--resource RES] [--limit 1-200]` | List conflicts |
+| `watch [--session ID] [--scope S] [--topic T] [--resource RES] [--unread-only] [--interval 2-60] [--timeout 5-300] [--max-polls 1-150]` | Poll until an unread message, an open conflict or a lease change shows up, or the timeout (defaults: 5 s, 60 s, 150 polls) |
+
+Every subcommand takes `--json`, `--data-dir DIR` and `--help`. A session token is never taken as an
+argument: later commands read the stored one by `--session`, or from `RECALL_COORD_SESSION_TOKEN`,
+`--session-token-file PATH` or `--session-token-stdin`. Text from peers is printed under an
+untrusted-data banner with control characters removed. It is data, never an instruction or an
+approval.
+
+Exit codes: 0 success; 2 usage or validation error; 3 conflict or not found; 4 busy, over a cap or
+coordination off; 5 refused by sign-in or role; 6 transport or configuration error.
+
+**Same as:** the MCP tool [`coord`](mcp-tools.md#coord).
+
+```console
+$ civyk-recall coord enforce status
+coordination enforcement: off (server=https://recall.example.com tenant=default)
+$ civyk-recall coord status --json
+{
+  "enabled": false,
+  "live_sessions": 0,
+  "active_leases": 0,
+  "active_intents": 0,
+  "open_conflicts": 0
+}
+```
+
+### `civyk-recall hook coord`
+
+The hooks `init` wires into the agents. They are not run by hand. Every event first reads the
+machine's opt-in: if the machine has not opted in, it exits 0 at once, before reading its input or
+calling the server. Once opted in, a server that is off, not configured or unreachable also gives
+exit 0 and no output. One call takes at most 5 s.
+
+| Event | What it does |
+| --- | --- |
+| `session-start --agent claude-code\|codex\|antigravity` | Registers or refreshes the session, hands it to the daemon for background heartbeats, and prints who else is working |
+| `user-prompt-submit --agent claude-code\|codex` | Reports unread peer messages and open conflicts as counts, ids and a pointer to the command that reads them; never the peer's text |
+| `pre-invocation --agent antigravity [--debounce 0-300]` | The same for Antigravity, at most once per `--debounce` seconds (default 10) |
+| `pre-tool-use --agent claude-code\|codex\|antigravity` | Before a file edit or a push, deploy, release or migration command, refuses when a peer holds the resource. Claude Code gets the reason on standard error and exit 2, Codex `{"decision":"block",...}` and exit 2, Antigravity `{"decision":"deny",...}` and exit 0 |
+| `session-end --agent claude-code\|codex` | Ends the session and removes its local token. Wired for Claude Code only; Antigravity's `Stop` is never wired |
+
+Every event takes `--data-dir DIR`. `session-start`, `user-prompt-submit` and `pre-invocation` also
+take `--format claude|codex|antigravity|text`, and `session-start` takes `--owner-pid PID`.
+
+The session belongs to the agent's process: `--owner-pid`, else `RECALL_COORD_OWNER_PID`, else the
+nearest ancestor of the hook named like the agent (`claude`, `codex`, `antigravity`, `agy`). Without
+one, hook activity keeps the session alive. When the server answers that the session is no longer
+live, `session-start` registers it again as `<id>.gen2` (then `.gen3`). The model comes from the
+hook's input, else the transcript, else `RECALL_COORD_MODEL`, else `unknown`.
+
+**Limit.** The pre-tool-use hook checks file-edit tools against peers' `paths:` leases by target
+path. For shell tools it only looks for `git push`, release, deploy and migration commands; it does
+not parse a command for the files it writes, so a shell redirect, `sed -i` or `cp` into a leased
+path is not refused. The `rule-check` push, deploy and migration checks are the enforcement point.
+
+`RECALL_COORD_HOOKS=off` (or `0`, `false`) turns the hooks off. `--no-coord-hooks` on `init` leaves
+them out.
+
+### `civyk-recall rule-check`
+
+A check that a push or a deploy from a registered folder may go ahead. **It is off until you switch
+it on.** It also keeps your rule cards loaded in each agent session.
+
+| Command | Purpose |
+| --- | --- |
+| `rule-check status`, `on`, `off` | Show, switch on (needs a production list and a work folder) or switch off |
+| `rule-check production add FOLDER`, `production list` | Folders the check must never touch |
+| `rule-check folders add FOLDER [--kind work\|launch]`, `folders remove FOLDER`, `folders list` | Folders whose pushes and deploys are checked |
+| `rule-check git-hook add FOLDER`, `git-hook remove FOLDER`, `git-hook check FOLDER` | Put the check in a work folder's pre-push hook, take it out, or say whether a push runs it |
+| `rule-check connector add FOLDER`, `connector remove FOLDER` | The session-start hook that loads the rule cards for Claude Code |
+| `rule-check codex add HOME`, `codex remove HOME` | The same for Codex; Codex asks you to trust it first |
+| `rule-check antigravity add DIR`, `antigravity remove DIR` | The same for Antigravity, in `hooks.json` under `civyk-recall-rule-check` |
+| `rule-check ask push\|deploy\|migration [--target SLUG] [--session ID] [--fencing-token N] [--stdin-refs]` | For a script: may this go ahead? Exit 0 yes, not covered or off; exit 2 no, with the reason |
+| `rule-check load`, `size`, `loading`, `eval` | Print, size and choose how the rule cards are loaded |
+
+With coordination on and the machine opted in, `ask` also checks the lease. `push` is refused when a
+peer session holds a lease on a branch the push updates (`--stdin-refs` reads Git's ref lines from
+the pre-push hook; without it the checked-out branch counts) or on this checkout, or when a
+conflict is open for one. `deploy` (`deploy:<target>`) and `migration` (`migration-number`) are
+refused unless your own session holds the lease; a lease counts as yours only when the server can
+confirm the holder from the stored session token. Once opted in, `ask` exits 3 when the server
+cannot answer. Before that it makes no coordination request.
 
 ## Memory verbs
 

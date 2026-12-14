@@ -4,7 +4,8 @@
 | --- | --- |
 | [Install](install.md) | Requirements, starting the server with Docker Compose, verifying the images, installing the Windows client, signing in, wiring agents, LAN HTTPS, uninstall |
 | [How it works](how-it-works.md) | Containers, banks and read sets, where data lives, search channels, write defense, the code index, how agents connect |
-| [Commands](commands.md) | `civyk-recall`, `civyk-recall-daemon`, `civyk-recall-server` and `civyk-recall-models` |
+| [Cross-agent coordination](coordination.md) | What coordination gives agents, the two steps to turn it on, wiring the agents, limits, and a walkthrough |
+| [Commands](commands.md) | `civyk-recall` (including `coord`, `hook coord` and `rule-check`), `civyk-recall-daemon`, `civyk-recall-server` and `civyk-recall-models` |
 | [MCP tools](mcp-tools.md) | The `civyk-recall` MCP server: memory tools, `code_*` tools, arguments, protocol versions |
 | [Configuration](configuration.md) | Every setting of the server, the jobs and ops services and the client |
 | [Operations](operations.md) | Health, metrics, logs, hardening, upgrade, rollback and the incident runbook |
