@@ -5,13 +5,82 @@
 [![Images: GHCR](https://img.shields.io/badge/images-ghcr.io-blue.svg)](https://github.com/orgs/civyk-official/packages?repo_name=civyk-recall)
 [![Sigstore](https://img.shields.io/badge/Sigstore-signed-blue.svg)](https://sigstore.dev/)
 
-**Shared memory and code intelligence for AI coding agents.** One server holds what your agents
-learn, decide and leave unfinished, and what they need to know about your code. Every agent on
-every machine reads and writes the same memory through MCP, the command line or a web UI.
+**Cross-vendor coordination and one shared memory for AI coding agents.** Claude Code, Codex and
+Antigravity sessions working on the same repository see each other, claim files, branches and
+deploys, and message each other. Every agent reads and writes the same memory, on a server you run.
+
+**Works with:** coordination: Claude Code, Codex and Antigravity. Memory and code tools: those three
+and Cursor, GitHub Copilot, Gemini CLI, Windsurf, Cline and the other agents `init` sets up (21
+written for you, 6 more by a pasted snippet), and any MCP client.
+
+<!-- DEMO: 60-90 s three-agent coordination clip goes here -->
+
+______________________________________________________________________
+
+## Why civyk-recall
+
+1. **Agents from different vendors coordinate.** Claude Code, Codex and Antigravity sessions on one
+   repository list each other, take leases on files, branches and deploys, send each other messages,
+   and report conflicts that a person decides in the web UI (award to one session, or dismiss). A
+   file edit under another session's lease is refused before it happens, and a push to a branch
+   another session holds is refused. Tested with one real session of each agent on one repository
+   on Windows. Off by default; it takes two steps to turn on.
+   [Cross-agent coordination](docs/coordination.md)
+2. **One memory for every agent, whatever the vendor.** `civyk-recall init` writes the MCP entry for
+   21 agents and prints a paste-in snippet for 6 more ([the list](docs/commands.md#civyk-recall-init)). Notes, decisions and unfinished work live on one self-hosted server, shared
+   across machines and with everyone who uses that server. A fresh install needs no setup: from a
+   repository folder, the first note goes to a shared project bank named after the folder, and the
+   next session finds it. [Installation](docs/install.md#your-first-note)
+3. **Agents start with context.** `brain_start` gives an agent a token-budgeted start packet for its
+   task: the rules that apply, open loops, current records and your profile. Loops keep unfinished
+   work in view, with an owner, a review date and a trigger, until they are closed with evidence.
+4. **Structural code intelligence from a local index.** The daemon parses your working trees on your
+   machine: 11 programming languages plus JSON, YAML, TOML, XML and Markdown
+   ([the table](docs/how-it-works.md#the-code-index)). Agents ask for symbols, callers, impact, dead code, duplicates, circular dependencies,
+   tests to run and context packs. The server never sees a working tree; only the extracted
+   structure of committed trees is uploaded. [How it works](docs/how-it-works.md)
+5. **A write defence that needs no model call.** Credential-shaped text is refused, and text that
+   claims approvals or gives orders to agents is held for review. Writing and searching memory make
+   no remote model call. [Security model](docs/security.md)
+6. **Your data stays with you.** The server runs in Docker on your host, publishes on loopback by
+   default and sends no telemetry. Banks bound to a git repository rebuild from git if the database
+   is lost. No paid model call is made unless you switch paid calls on.
+
+**Measured:** on 100 held-out LongMemEval-S questions, mean accuracy 91.0% over two passes, with no
+remote LLM call when memory is written (Claude Sonnet 5.5 answering, Claude Haiku 5.5 judging).
+Method and the other results: [Benchmarks](#benchmarks).
+
+> **Limits**
+>
+> - The client and daemon run on Windows x64 only. The server needs Docker with Compose 2.24 or
+>   later.
+> - Proprietary licence: free for personal, non-commercial use; commercial use needs a per-seat
+>   licence ([Licence](#licence)).
+> - Coordination is off by default: set `RECALL_COORDINATION_ENABLED=true` on the server, then run
+>   `civyk-recall coord enforce on` on each machine. Codex runs the hooks only after you trust them
+>   with `/hooks`. The edit hook checks file-edit tools, not shell commands; the push, deploy and
+>   migration checks are where coordination is enforced.
+> - Model-drafted content (consolidation and wiki drafts) needs the optional `worker` profile and a
+>   signed-in provider; paid providers also need the paid switch on.
+> - Code search is structural and lexical, not semantic yet.
+
+## Get started in three steps
+
+1. [Start the server](#1-start-the-server) with Docker Compose and issue an admin key.
+2. [Install the Windows client](#2-install-the-windows-client) and check its checksums.
+3. [Sign the machine in and wire your agents](#3-sign-the-machine-in-and-wire-your-agents), then ask
+   an agent to call `brain_start`.
+
+The full walkthrough, with other machines, HTTPS and the code daemon, is in
+[Installation](docs/install.md).
 
 ______________________________________________________________________
 
 ## What it is
+
+One server holds what your agents learn, decide and leave unfinished, and what they need to know
+about your code. Every agent on every machine reads and writes the same memory through MCP, the
+command line or a web UI.
 
 civyk-recall has five parts:
 
@@ -35,7 +104,7 @@ civyk-recall has five parts:
 
 ______________________________________________________________________
 
-## Key features
+## All features
 
 - **One memory for every agent.** Claude Code, Codex, Cursor, Antigravity and other MCP clients
   share one store. A note one agent writes is found by the next, on any machine signed in to the
@@ -124,7 +193,7 @@ extracted structure of committed trees is uploaded. Details: [How it works](docs
 
 ______________________________________________________________________
 
-## Quick start
+## Quick start, step by step
 
 You need Docker with Compose 2.24 or later on the server host, and a Windows x64 developer
 machine.
