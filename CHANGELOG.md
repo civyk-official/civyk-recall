@@ -32,8 +32,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   brain. A local brain you configured but that cannot be found keeps its error and sends nothing
   to the server.
 - The plain `search` tool always queries the server. Where the tenant's `global` is stored in the
-  database, its `bank` argument is optional (the project bank of the working folder when it exists,
-  else `global`).
+  database, its `bank` argument is optional: it searches the project bank named by its `project`
+  argument when that bank exists and you may read it, else `global`. To search the working folder's
+  project without naming it, use `brain_find`.
 - The compose file pins the `postgres` image by digest instead of the floating `pg16` tag.
   `RECALL_POSTGRES_IMAGE` still overrides it.
 - Moving a database-stored bank to git is not direct: `mirror add` refuses it. The operations guide
