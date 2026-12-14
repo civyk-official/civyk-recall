@@ -54,6 +54,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Sessions no longer end early because they were tied to the short-lived process that ran the hook.
+- Wiki drafting no longer fails on large pages. A CLI provider now declares its input limit (Codex:
+  1,000,000 characters), the wiki prompt is trimmed to fit the first provider that will be tried,
+  and a prompt that is still too large skips that provider without starting it. A failed CLI call
+  logs a short reason code (`input_too_large`, `auth`, `rate_limited`, `model_unavailable`,
+  `read_only_fs` or `unknown`), never the CLI's raw output.
 
 ### Upgrade notes
 
