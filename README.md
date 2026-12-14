@@ -13,7 +13,9 @@ deploys, and message each other. Every agent reads and writes the same memory, o
 and Cursor, GitHub Copilot, Gemini CLI, Windsurf, Cline and the other agents `init` sets up (21
 written for you, 6 more by a pasted snippet), and any MCP client.
 
-<!-- DEMO: 60-90 s three-agent coordination clip goes here -->
+![Cross-vendor coordination demo: Codex CLI takes a lease on src/**, Claude Code's edit is refused before it happens, and the active lease shows in the web UI](docs/assets/coord-demo.gif)
+
+*Live run on Windows: Codex CLI leases `src/**`, Claude Code's edit on `src/cart.py` is refused before it happens by the `PreToolUse` hook, and the active lease appears in the web UI.*
 
 ______________________________________________________________________
 
