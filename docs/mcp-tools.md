@@ -83,7 +83,8 @@ Before finishing brain_note(text="...") or brain_loop(action="open", ...)
 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `bank` | string | yes | The bank id, for example `project:harbor` |
+| `bank` | string | see right | The bank id, for example `project:harbor`. Optional where the tenant's `global` is stored in the database: without it the server searches the project bank `project` names when it exists and you may read it, else `global`. Elsewhere a missing `bank` is refused (`arguments.bank is required`) |
+| `project` | string | no | Without `bank`: the project slug of the folder the agent works in |
 | `query` | string | yes | The question |
 | `tenant` | string | no | Defaults to the key's tenant |
 | `limit` | integer, 1 to 100 | no | Number of hits |
@@ -208,9 +209,19 @@ stopped.
 | `brain_status` | | |
 | `brain_help` | `verb` | |
 
-Without a local checkout, `brain_find` with a bank becomes the server's `search`, `brain_show`
-reads the server's record, and `brain_note` and `brain_loop` go to the server's write-through. A
-write the server cannot take is spooled and sent later.
+Without a local checkout (a fresh install), the shim answers from the server: `brain_start` reads
+the server's start packet, `brain_find` becomes the server's `search` (with no bank, on the folder's
+project bank when it exists, else `global`), `brain_show` reads the server's record, and `brain_note`
+and `brain_loop` go to the server's write-through. A `brain_note` or `brain_loop` with no `project`
+goes to the bank the server names: `project:<slug>` from a repository folder (created by its first
+note), `global` elsewhere. When the folder's name is not a project slug as it stands (capitals,
+spaces, other characters, more than 64 characters, or `global`), the call is refused and nothing is
+sent; pass `project`. A write the server cannot take is spooled and sent later.
+
+A local checkout you configured that cannot be found is not replaced by the server: the call is
+refused with `the configured local brain is unavailable` and nothing is sent, unless it names its
+server bank (`project`). The plain `search` tool is the server's own tool, not a verb of the local
+brain, so it always queries the server; use `brain_find` to keep a query on the local checkout.
 
 ## Code tools
 

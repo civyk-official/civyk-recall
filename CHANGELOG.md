@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-14
+
+### Added
+
+- **A fresh install works out of the box.** With a signed-in machine and nothing else, `brain_start`,
+  a first `brain_note` and a `brain_find` work: no bank to create, no git repository, no local
+  checkout. The shared banks of a fresh server are stored in its database. The first start packet,
+  destination or search without a bank seeds a shared `global`; a note written from a repository
+  folder goes to `project:<folder>`, created by its first note (unscoped write or admin key, a
+  valid slug, at most 200 such banks); any other note goes to `global`. Every user of the tenant
+  reads them, and preferences and the profile stay in each user's private `user:<handle>`.
+- **Provisioning mode** per tenant (`unset`, `governed`, `database_first`), read with
+  `GET /v1/tenants/{tenant}/provisioning` and set by an unscoped admin key with `PUT`.
+- One write path for every database-stored bank (note, loop open, update and close, supersede),
+  with screening, durable receipts, revision history and an audit row naming the actor.
+- Operations guide sections: Shared banks in the database, Provisioning mode, Moving a
+  database-stored bank to git, and Changing the PostgreSQL image.
+
+### Changed
+
+- `civyk-recall start`, `note`, `find`, `loop` and `supersede` and the agent tools `brain_start`,
+  `brain_find`, `brain_note` and `brain_loop` are answered by the server when there is no local
+  brain. A local brain you configured but that cannot be found keeps its error and sends nothing
+  to the server.
+- The plain `search` tool always queries the server. Where the tenant's `global` is stored in the
+  database, its `bank` argument is optional (the project bank of the working folder when it exists,
+  else `global`).
+- The compose file pins the `postgres` image by digest instead of the floating `pg16` tag.
+  `RECALL_POSTGRES_IMAGE` still overrides it.
+- Moving a database-stored bank to git is not direct: `mirror add` refuses it. The operations guide
+  gives the workaround.
+
+### Fixed
+
+- The recorded checksum of migration 0094 matches the merged file, so a server upgraded in place
+  starts cleanly.
+
+### Upgrade notes
+
+- Take a backup first. Existing installs are marked `governed` at upgrade and keep their behaviour:
+  nothing is seeded, no bank is created on first use, and notes still need a project.
+- Migration 0094 takes brief exclusive locks on `banks` and `tenants` under a 5 s lock timeout.
+  Restart the whole stack (`docker compose up -d`). If the server log reports a lock timeout for
+  0094, nothing was applied: start the server again.
+- The compose file now pins the `postgres` image by digest, so `docker compose pull` no longer moves
+  it. If you change the image and your database logs `collation version mismatch`, rebuild the
+  affected indexes and refresh the collation version as described in
+  [Changing the PostgreSQL image](docs/operations.md#changing-the-postgresql-image).
+- Rolling back past 0094 loses database-stored shared banks; export them first
+  ([Operations](docs/operations.md#downgrade-or-rollback)).
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

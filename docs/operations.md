@@ -85,6 +85,73 @@ each other. It is off by default and takes two steps.
 - **A Codex hook that never fires** is usually one Codex has not been told to trust. Run
   `civyk-recall coord enforce status`; it names the hooks waiting for `/hooks` approval in Codex.
 
+## Shared banks in the database
+
+A fresh database needs no bank made by hand and no git repository before the first session. The
+first start packet (`GET /v1/tenants/{tenant}/start`), destination
+(`GET /v1/tenants/{tenant}/destination`, the bank a note without one goes to) or search without a
+bank seeds a shared `global` stored in the database. Every unscoped write key of the tenant may
+write it (its default role is `write`). An agent signed in with `civyk-recall agent login` and no
+local brain then writes a note from a repository folder to `project:<slug>` (created by its first
+note) and any other note to `global`; every user of the tenant reads both. Preferences and the
+profile stay in each user's private `user:<handle>`. The database backups cover all of it
+([Backup and restore](backup-restore.md)).
+
+- To restrict the shared banks, an admin sets their default role: `PATCH
+  /v1/tenants/{tenant}/banks/global` with `{"default_role": "read"}` (or `null` for no access
+  without a grant). A grant on one key overrides the default for that key. A bank-scoped key never
+  gets a default role.
+- An install that already has a git-backed `global` or project bank, or any mirror binding, is not
+  seeded and keeps its routing: notes need a project, as before.
+
+### Provisioning mode
+
+Whether a tenant is seeded is decided once and stored with it, never guessed from which rows exist:
+
+| Mode | Set by | What it does |
+| --- | --- | --- |
+| `unset` | a new database (its `default` tenant), a tenant created later | nothing yet: the first start packet, destination or search without a bank makes it `database_first` |
+| `governed` | the upgrade, for every tenant that already held a key, a bank other than a user bank, a mirror binding or a record; the database itself, when a git-backed `global`, project or legacy bank or a mirror binding is added to an `unset` tenant | shared banks are git repositories: nothing is seeded, no bank is created on first use, and a note or search without a bank answers `409 no_default_bank` |
+| `database_first` | the first seeding of an `unset` tenant | the shared `global` is stored in the database, project banks are created on first use, and notes and searches without a bank are routed to a default |
+
+A governed tenant stays governed when its bank or mirror rows are missing (a partial restore, a
+mirror removed and added again): nothing is seeded while they are rebuilt. A database-first tenant
+may still hold git-backed project banks added later.
+
+Any key of the tenant reads the mode; an unscoped admin key changes it (audited as
+`tenant.provisioning`):
+
+```sh
+curl -H "Authorization: Bearer $ADMIN_KEY" http://127.0.0.1:7878/v1/tenants/default/provisioning
+curl -X PUT -H "Authorization: Bearer $ADMIN_KEY" -H 'content-type: application/json' \
+  -d '{"mode": "governed"}' http://127.0.0.1:7878/v1/tenants/default/provisioning
+```
+
+- `governed` is always accepted: a fresh install that will use a git brain from the start can be
+  set governed before its first session. Database-stored banks already made stay readable and
+  writable by name; nothing defaults to them any more.
+- `database_first` is accepted only while the tenant holds no git-backed `global`, project or
+  legacy bank and no mirror binding (`409 provisioning_refused` otherwise); the next start packet
+  then seeds `global`.
+- `unset` cannot be set.
+
+### Moving a database-stored bank to git
+
+A shared bank stored in the database takes no git mirror: `civyk-recall-server mirror add` on it is
+refused and changes nothing. Its records stay where they are, readable and writable. To keep a
+project in git instead:
+
+1. Create a git-backed bank under a new id, `POST /v1/tenants/{tenant}/banks` with
+   `{"kind": "project", "name": "<new-slug>"}` (an admin key; git-backed is the default), then run
+   `civyk-recall-server mirror add --bank project:<new-slug> ...`.
+2. Name that project in new notes. Read what should move from the old bank's export
+   (`GET /v1/tenants/{tenant}/banks/project:<old-slug>/export`) and write it again as notes, or
+   keep reading the old bank, which stays searchable.
+
+A tenant whose `global` is stored in the database stays database-first until an admin archives that
+`global` and creates a git-backed one; notes without a project are then refused as on any governed
+install.
+
 ## Upgrade
 
 1. Take a backup with the running version and copy it off the host:
@@ -108,6 +175,13 @@ each other. It is off by default and takes two steps.
    lease on a network (UNC) path expire or release it first. It touches nothing else. 0093 adds four
    columns to the coordination messages under a 5 s lock timeout; messages sent before it are marked
    `recipient_scope_captured = false`. Coming from 0.1.0, all three run; from 0.2.0, 0092 and 0093.
+
+   Migration 0094 (database-stored shared banks, [Provisioning mode](#provisioning-mode)) takes
+   brief exclusive locks on the `banks` and `tenants` tables, which almost every call reads, each
+   under a 5 s lock timeout, and installs triggers on `banks` and `mirror_state`. Restart the whole
+   stack (`docker compose up -d`, so no old server holds those tables), after the backup of step 1.
+   If the server's log reports a lock timeout for 0094, nothing of it was applied: start the server
+   again. Every tenant that already holds data is marked `governed` and behaves as before.
 5. Read the server's start-up log for `NOTICE` lines from the migrations:
    `docker compose logs server`.
 6. With the LAN HTTPS proxy on, recreate it so it reads its current Caddyfile:
@@ -136,6 +210,53 @@ not get past that with `RECALL_MIGRATE_ON_START=false`. To roll back:
 
 Writes accepted between the upgrade and the rollback are lost for database-only data. That includes coordination sessions, leases and messages made after the upgrade; they are short-lived and agents register again on their next hook. Governed
 banks lose nothing: git is canonical, and the restored mirror pulls the newer commits again.
+
+From 0.3.1 on (migration 0094) more data can live only in the database: a database-first tenant's
+shared `global` and project banks, their kept history, and the notes, loops and supersedes users
+wrote there. A build before 0094 has no such banks, so a rollback by restore loses them. A governed
+tenant (every install upgraded from before 0094) holds none unless an admin created a
+database-stored bank by hand. Before a rollback:
+
+1. List what would be lost: `docker compose exec -T postgres psql -U recall -d recall -c "SELECT
+   b.tenant_id, b.id, count(r.record_id) FROM banks b LEFT JOIN records r ON r.tenant_id =
+   b.tenant_id AND r.bank_id = b.id WHERE b.kind IN ('global', 'project') AND b.storage_class =
+   'db_only' GROUP BY 1, 2"`. No rows: nothing shared is lost.
+2. Export each listed bank with the new build
+   (`GET /v1/tenants/{tenant}/banks/{bank}/export`). Keep the files: they are the only copy once
+   the database is restored.
+3. After the rollback, the older build cannot hold a database-stored `global` or project bank. Put
+   what matters back as notes in a git-backed bank, or upgrade again.
+
+## Changing the PostgreSQL image
+
+The `postgres` service's image is pinned by digest in `deploy/docker-compose.yml`, so
+`docker compose pull` and a pull of the same tag by any other stack on the host never change it.
+Change it only on purpose: a new image can bring a new operating system, and with it a new C
+library whose text sort order differs from the one the database's indexes were built with.
+PostgreSQL then logs `database "recall" has a collation version mismatch` on every connection, and
+indexes on text columns can return wrong results until they are rebuilt.
+
+1. Take a backup and copy it off the host.
+2. Set `RECALL_POSTGRES_IMAGE` (or the digest in `deploy/docker-compose.yml`) to the new image and
+   run `docker compose up -d`.
+3. If the mismatch warning appears, rebuild every index that depends on a collation without
+   blocking the service, one statement per call (`REINDEX ... CONCURRENTLY` refuses to run inside a
+   transaction). List them with:
+
+   ```sql
+   select format('%I.%I', n.nspname, c.relname)
+   from pg_index i
+   join pg_class c on c.oid = i.indexrelid
+   join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname not in ('pg_catalog', 'information_schema', 'pg_toast')
+     and exists (select 1 from unnest(i.indcollation::oid[]) col where col <> 0)
+   ```
+
+   then run `reindex index concurrently <name>` for each (through `docker compose exec -T postgres
+   psql -U recall -d recall`).
+4. Check that no index is left invalid (`select count(*) from pg_index where not indisvalid` is 0),
+   then record the new version: `alter database recall refresh collation version`.
+5. Check that `/readyz` answers `ready` and the warning is gone.
 
 ## Maintenance
 

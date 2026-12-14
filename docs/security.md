@@ -22,6 +22,21 @@ What civyk-recall protects, how access works, and what leaves your machine.
 - **Users.** Admin keys create and disable users. Disabling a user revokes all of the user's keys
   in one transaction. Each user has a private bank, `user:<handle>`, which holds the profile. No
   admin key reads another user's profile or session history.
+- **Shared banks stored in the database.** On a fresh install `global` is seeded with the default
+  role `write`: every unscoped key of the tenant may write it and every user of the tenant reads
+  it. An admin lowers that with `PATCH /v1/tenants/{tenant}/banks/global` and `default_role`
+  `read` or `null` (no access without a grant). A key's own grant on the bank wins over the
+  default, higher or lower, and a scoped key never gets a default. A write is checked again inside
+  its transaction, so a revoked key or a lowered role stops it.
+- **Who can create a project bank on first use.** In a database-first tenant, the first write to a
+  project that has no bank creates `project:<slug>` (default role `write`, reading `global`) only
+  when the key is unscoped and holds `write` or `admin`. The slug must be 1 to 64 characters of
+  lowercase letters, digits, `.`, `_` and `-`, starting with a letter or digit, and not `global`
+  (`422 bank_slug_refused`). A tenant holds at most 200 live such project banks
+  (`409 bank_cap_reached`). A read-only or scoped key creates nothing (`403 bank_forbidden`). A
+  governed tenant creates none on first use; an admin creates them. The creation is audited.
+- **Provisioning mode.** Only an unscoped admin key changes a tenant's mode
+  (`PUT /v1/tenants/{tenant}/provisioning`), and the change is audited.
 - **Tenants.** Every call acts within one tenant; content is never shared across tenants.
 - Every key, grant, user, job and mirror change writes an audit row, shown on the Audit screen.
 

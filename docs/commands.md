@@ -287,6 +287,28 @@ executable is installed under that name) and `civyk-recall brain <verb>`.
 - **Writes** (`note`, `learn`, `decide`, `event`, `fact`, `loop`, `supersede`) go to the server's
   write-through when this machine is signed in, and wait in the offline spool when the server is
   unreachable. `RECALL_FORWARD=off` writes the local checkout on purpose.
+- **Without a local brain** (a fresh install: signed in with `civyk-recall agent login`, no
+  checkout), `start`, `find`, `note` (with `learn`, `decide`, `event` and `fact`), `loop` and
+  `supersede` are answered by the server instead, as the agent's `brain_start`, `brain_find`,
+  `brain_note` and `brain_loop` tools are. On a fresh server a note from a repository folder goes to
+  `project:<slug>` (created by its first note), a note elsewhere to `global`, and every user of the
+  tenant reads both ([Banks](how-it-works.md#tenants-banks-and-read-sets)). Preferences and the
+  profile stay in your private bank `user:<handle>`. When the repository's bank cannot take the
+  note (archived, no role, read only) it is refused with the next step, never sent to `global`
+  instead. A server whose `global` is git-backed keeps its rules: name the project.
+  - `start [--task TEXT] [--project SLUG]` prints the server's start packet.
+  - `note TEXT` (or `--file PATH`, or `-`) stores the note in the bank the server names;
+    `--project SLUG`, `--project global` or `--project user:<handle>` names the bank. Where the
+    server has no default, the note is refused with `project is required without a local brain`.
+    The folder's name is the slug only when it already is one (lowercase letters, digits, `.`, `_`,
+    `-`, at most 64 characters, not `global`); from any other folder pass `--project`.
+  - `find QUESTION [--project SLUG | --scope global] [--limit N]` searches that bank: by default
+    the folder's project bank when it exists, else `global`.
+  - `loop open|update|close NAME` and `supersede ID` go to the same banks; a database-stored bank
+    keeps every earlier revision. Rules, approvals and restricted records are not written this way.
+  - A local brain you configured (`--root`, `CIVYK_BRAIN` or the host configuration's `root`) that
+    cannot be found keeps its error: nothing is sent to the server in its place. Other verbs, and a
+    machine without a sign-in, answer `ERROR environment: no brain found`.
 - A write answers `state=committed`, `state=queued` (applied later), `state=spooled` (sent later)
   or `state=already-recorded` (made before). Queued, spooled and already-recorded are safe: do not
   run the command again.

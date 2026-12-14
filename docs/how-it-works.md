@@ -30,14 +30,25 @@ memory lives in **banks**. A bank is the unit of isolation, policy and lifecycle
 
 | Kind | Bank id | Storage | Who writes |
 | --- | --- | --- | --- |
-| global | `global` | git-backed | through review lanes |
-| project | `project:<slug>` | git-backed | through review lanes |
+| global | `global` | database (a fresh install) or git-backed | through review lanes |
+| project | `project:<slug>` | database (a fresh install) or git-backed | through review lanes |
 | user | `user:<handle>` | database (default) or git-backed | its user |
 | harness | `harness:<name>` | database, with retention | a write key |
 | scratch | `scratch:<name>` | database, expires by itself | a write key |
 | code | `code:<repo-id>` | database, rebuildable | the indexer only (agent uploads) |
 | legacy | `legacy` | git-backed | read-only |
 
+- **Shared banks, in the database or in git.** On a fresh install `global` is stored in the
+  database, and a project bank is created by the first note written to it, so nothing has to be
+  set up and no git repository is needed. Every user of the tenant reads them, and every write goes
+  through the same checks, receipts and revision history as a git-backed bank. A tenant's
+  **provisioning mode** decides which: `database_first` (a fresh install), or `governed`, where
+  shared banks are git repositories and none is ever created for you. An install upgraded from an
+  earlier release is marked `governed` and behaves as before. An admin reads or changes the mode
+  ([Operations](operations.md#provisioning-mode)).
+- **Moving a database-stored bank to git is not direct.** `mirror add` refuses such a bank. Create a
+  git-backed project bank under a new name, mirror that one, and write new notes there
+  ([Operations](operations.md#moving-a-database-stored-bank-to-git)).
 - **Read set.** Each bank has an ordered list of banks it recalls through. One query searches the
   bank and its read set, and every score is multiplied by a decay per step of distance. A new
   project bank reads `global` by default. Read sets never widen what a key may read.
@@ -53,7 +64,7 @@ memory lives in **banks**. A bank is the unit of isolation, policy and lifecycle
 
 There are two kinds of data, and they are protected differently.
 
-**Governed banks: git is the source of truth.** A governed bank (`global`, `project:<slug>`, and a
+**Governed banks: git is the source of truth.** A governed bank (a git-backed `global` or `project:<slug>`, and a
 user bank you choose to back with git) is bound to a branch of a git repository with
 `civyk-recall-server mirror add`. When an agent writes a note, a loop or a supersede, the server
 commits it in its own clone, runs the commit checks, pushes it, and only then updates the database
@@ -61,7 +72,7 @@ rows (write-through). The `jobs` container pulls each governed bank on a schedul
 elsewhere show up too. If the database is lost, these banks come back from git with
 `civyk-recall-server mirror rebuild --bank <bank>`.
 
-**Database-only data: backups protect it.** User banks and profiles, session history, scratch and
+**Database-only data: backups protect it.** User banks and profiles, a fresh install's shared `global` and project banks, session history, scratch and
 harness banks, code indexes, the spend ledger, the audit log and jobs live only in Postgres. The
 `ops` container dumps the whole database every day and keeps the last 7. Copy the dumps off the
 host: see [Backup and restore](backup-restore.md).

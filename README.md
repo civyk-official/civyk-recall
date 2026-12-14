@@ -182,6 +182,13 @@ civyk-recall init --agent claude --apply --approved-hash <sha256>
 stdio entry, which uses this machine's saved sign-in, so no key is written into any file. Restart
 the agent, then ask it to call `brain_start` for its task.
 
+**Your first notes.** With the machine signed in and no other setup, the agent's `brain_start` reads
+the server's start packet, and `brain_note` stores a note that `brain_find` then finds. You create
+no bank and need no git repository. On a fresh server the shared banks are kept in its database:
+a note written from a repository folder goes to `project:<folder>`, created by that first note, and
+a note written elsewhere goes to `global`. Every user of the tenant reads both, so a team on one
+server shares them. Your preferences and profile stay in your private bank `user:<handle>`.
+
 For Claude Code, Codex and Antigravity, `init` also wires hooks for
 [cross-agent coordination](docs/coordination.md). They do nothing until coordination is turned on
 in two steps (the server setting, then `civyk-recall coord enforce on` on the machine). Codex runs

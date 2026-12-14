@@ -181,6 +181,30 @@ instructions file, again as a plan you approve by its hash.
 
 Restart the agent and ask it to call `brain_start` with its task.
 
+### Your first note
+
+Nothing more is needed before the first note: no bank to create, no git repository, no local
+checkout. With the machine signed in:
+
+```powershell
+cd C:\path\to\your\repository
+civyk-recall note "First note: the server runs on port 7878 in Docker"
+civyk-recall find "port"
+```
+
+or ask the agent to call `brain_note` and then `brain_find`. On a fresh server the shared banks are
+stored in its database:
+
+| Where the note is written from | Bank |
+| --- | --- |
+| a repository folder | `project:<folder>`, created by the first note. The folder's name is the slug only when it already is one (lowercase letters, digits, `.`, `_`, `-`, at most 64 characters, not `global`); from any other folder pass `--project <slug>` |
+| anywhere else | `global` |
+| a preference or your profile | your private bank `user:<handle>` |
+
+Every user of the tenant reads `global` and the project banks, so a team on one server shares them.
+Loops and supersedes work in these banks too. An upgraded install keeps its git-backed banks; see
+[Banks](how-it-works.md#tenants-banks-and-read-sets).
+
 ## 5. Index your code
 
 The code tools start the daemon when none runs. To check it from a terminal:
