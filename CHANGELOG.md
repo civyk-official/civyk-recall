@@ -41,8 +41,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- The recorded checksum of migration 0094 matches the merged file, so a server upgraded in place
-  starts cleanly.
+- On a fresh install with no local brain, the first `brain_start`, note and find failed (no
+  writable bank, and the brain verbs needed a local checkout). They now work as described above.
 
 ### Upgrade notes
 
