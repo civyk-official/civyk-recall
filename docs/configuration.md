@@ -20,7 +20,7 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_DB_HOST` | `postgres` | `postgres`, or `paradedb` with the `paradedb` profile |
 | `RECALL_IMAGE` | `ghcr.io/civyk-official/civyk-recall-server:<RECALL_TAG>` | Image of `server`, `jobs` and `ops`; set it to pin a digest |
 | `RECALL_WORKER_IMAGE` | `ghcr.io/civyk-official/civyk-recall-worker:<RECALL_TAG>` | Image of the opt-in `worker` |
-| `RECALL_POSTGRES_IMAGE` | `pgvector/pgvector:pg16` | Image of `postgres` |
+| `RECALL_POSTGRES_IMAGE` | `pgvector/pgvector:pg16`, pinned by digest | Image of `postgres`. Change it only on purpose: see [Changing the PostgreSQL image](operations.md#changing-the-postgresql-image) |
 | `RECALL_PARADEDB_IMAGE` | `paradedb/paradedb:0.19.5-pg16` | Image of the opt-in `paradedb` |
 | `RECALL_PROVIDER_PROXY` | empty | Egress proxy for the provider CLIs, passed to them as `HTTPS_PROXY` |
 | `RECALL_SERVER_MEMORY`, `RECALL_SERVER_CPUS` | `2g`, `2` | Limits of the server |

@@ -25,7 +25,7 @@ x-postgres-health: &postgres-health
 services:
   postgres:
     # pgvector + pg_trgm + tsvector. pg_search stays off by default.
-    image: ${RECALL_POSTGRES_IMAGE:-pgvector/pgvector:pg16}
+    image: ${RECALL_POSTGRES_IMAGE:-pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30}
     # Memory sized for the default 2 GB limit (RECALL_POSTGRES_MEMORY): a quarter as shared buffers,
     # three quarters as the planner's cache estimate; lower them with the limit. pg_stat_statements
     # is preloaded so the statement statistics can be read.
