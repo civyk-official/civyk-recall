@@ -7,6 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.2] - 2026-12-15
+
+### Added
+
+- **Semantic code search & opt-in memory query embedding.** When `RECALL_MODEL_DOWNLOAD=true`, the
+  `code_embed` background job (every `RECALL_CODE_EMBED_EVERY_SECS`, default 600 s) computes local
+  `all-MiniLM-L6-v2` embeddings for uploaded code symbols in PostgreSQL (`code_symbol_vectors`,
+  migration 0095), enabling `code_search` (`action="semantic"`) and `code_symbol`
+  (`action="similar"`). Setting `RECALL_MEMORY_AUTO_EMBED=true` also embeds omitted-channel memory
+  search queries on the server.
+- **Synthesized `code_wiki` answers (`wiki_ask`).** Asking `code_wiki` with `mode="answer"` or
+  `mode="deep"` routes through the `wiki_ask` worker role when `--profile worker` has an active
+  provider, returning citation-verified answers and falling back cleanly to cited `rag` retrieval
+  with a `wiki_llm` degraded note otherwise.
+- **Antigravity & Cursor skill sync + database-backed MCP skills.** `brain skills sync` now supports
+  `--target antigravity` (`~/.gemini/config/skills`, `~/.gemini/antigravity/skills`, `~/.agents/skills`)
+  and `--target cursor` (`~/.cursor/skills`), and `/mcp` (`skills/list`, `skills/get`, `skill://`)
+  serves skills stored in the database (`GET/PUT/DELETE /v1/tenants/{tenant}/skills`, migration 0096)
+  so fresh database-first installs have an active skill catalog alongside git-mirrored `global` banks.
+- **Codex session capture & query alias.** `civyk-recall init` wires Codex session capture hooks,
+  and `brain_find` accepts a `query` parameter alias alongside `question`.
+- **PostgreSQL compose tuning variables.** Added `RECALL_POSTGRES_SHM_SIZE` (default `512m`),
+  `RECALL_POSTGRES_SHARED_BUFFERS` (default `512MB`), and `RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE`
+  (default `1536MB`) in `deploy/docker-compose.yml` to prevent shared-memory exhaustion on parallel
+  queries and scale Postgres tuning cleanly with `RECALL_POSTGRES_MEMORY`.
+
+### Changed
+
+- **Automatic learned-facts mining.** `RECALL_LEARNED_FACTS_EVERY_SECS` now defaults to `3600`
+  (hourly) instead of `0` (off), mining failure-then-fix pairs from session history into `known_fix`
+  without remote LLM calls.
+
+### Upgrade notes
+
+- Take a backup (`pg_dump`) first. Migrations 0095 and 0096 run automatically on server start.
+
 ## [0.3.1] - 2026-12-14
 
 ### Added

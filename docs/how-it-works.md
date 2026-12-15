@@ -136,21 +136,23 @@ tree content is uploaded only when the bank's code policy allows it and you turn
 - **Repository identity** comes from the normalised origin URL, else from the root commits, else
   from the machine and path. Content is shared across branches, worktrees and machines within one
   tenant, never across tenants.
-- **How code is found.** Code retrieval is exact, lexical and file-path matching plus structural
-  queries (symbols, callers, impact) over the symbol index. There is no semantic channel for code
-  yet: `code_search` `semantic` and `code_symbol` `similar` return an empty list with a degraded
-  note, and `code_explore` and `code_context` run without it.
+- **How code is found.** Code retrieval combines exact, lexical, file-path, and structural queries
+  (symbols, callers, impact) over the symbol index with local semantic vector search
+  (`code_search` `semantic` and `code_symbol` `similar`) when `RECALL_MODEL_DOWNLOAD=true` and
+  symbol embeddings are built. Without the embedding model, semantic actions return empty with a
+  `symbol_embeddings` degraded note, while `code_explore` and `code_context` continue using the
+  remaining channels.
 - **Where a code tool is answered.** Through the server, the freshest agent holding the repository
   answers over its reverse channel within the tool's deadline (3 s, or 60 s for slow actions, by
   default). Otherwise the server answers from the newest upload and names each step it could not
   run in `degraded`. `code_git` needs a checkout, so only an online agent answers it.
-- **Wiki.** The product does not write the wiki on its own. It is the `memory/deep-wiki/<branch>/`
-  tree of Markdown pages that an agent commits to the repository. The daemon uploads it, the
-  server's `wiki_refresh` job indexes it, and `code_wiki` `ask` returns matching sections with
-  citations (retrieval only, no written answer; `mode=answer` and `deep` are answered as `rag`
-  with a `wiki_llm` degraded note). `generate`, `plan`, `page_context` and `save_page` answer
-  `not_served`. Draft proposals from the `wiki_refresh` job need a provider: the `worker` profile,
-  a signed-in provider and the paid switch on.
+- **Wiki.** The repository wiki is the `memory/deep-wiki/<branch>/` tree of Markdown pages that an
+  agent commits to the repository. The daemon uploads it, the server's `wiki_refresh` job indexes it,
+  and `code_wiki` `ask` returns matching sections with citations in `rag` mode, or synthesizes a
+  citation-verified answer in `answer` / `deep` mode via the `wiki_ask` worker role when
+  `--profile worker` has a signed-in provider (falling back to `rag` with a `wiki_llm` degraded note
+  otherwise). `generate`, `plan`, `page_context` and `save_page` answer `not_served`. Draft
+  proposals from the `wiki_refresh` job use the same worker profile with the paid switch on.
 
 ## How agents connect
 
@@ -192,8 +194,9 @@ sessions hold ([Cross-agent coordination](coordination.md)). They do nothing unt
 `/mcp` serves MCP `2026-07-28` (stateless: no `initialize`, no session) and the session-based
 `2025-06-18` and `2025-03-26` on the same URL. The stdio shim also accepts `2024-11-05`. On
 `2026-07-28`, clients that support the Skills extension can read skills through `skills/list`,
-`skills/get` and `skill://` resources, but only from a git-mirrored `global` bank: on a fresh
-install, where `global` lives in the database, the catalog is empty. Details: [MCP tools](mcp-tools.md#protocol-versions).
+`skills/get` and `skill://` resources from both git-mirrored `global` banks and database-backed
+tenant skills (`GET/PUT/DELETE /v1/tenants/{tenant}/skills`). Details:
+[MCP tools](mcp-tools.md#protocol-versions).
 
 ## FAQ
 

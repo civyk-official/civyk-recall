@@ -26,15 +26,15 @@ services:
   postgres:
     # pgvector + pg_trgm + tsvector. pg_search stays off by default.
     image: ${RECALL_POSTGRES_IMAGE:-pgvector/pgvector:pg16@sha256:e6d8e5e37ceb25639628e11ca011b90ff6f2b7beb9c2698b2575f3b0038a4c30}
-    # Memory sized for the default 2 GB limit (RECALL_POSTGRES_MEMORY): a quarter as shared buffers,
-    # three quarters as the planner's cache estimate; lower them with the limit. pg_stat_statements
-    # is preloaded so the statement statistics can be read.
+    # Memory sized for the default 2 GB limit (RECALL_POSTGRES_MEMORY): scale RECALL_POSTGRES_SHARED_BUFFERS
+    # (quarter of RAM) and RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE (three quarters) when changing RAM.
+    # RECALL_POSTGRES_SHM_SIZE sets /dev/shm (512m default avoids parallel-query shared memory errors).
     command:
       - postgres
       - -c
-      - shared_buffers=512MB
+      - shared_buffers=${RECALL_POSTGRES_SHARED_BUFFERS:-512MB}
       - -c
-      - effective_cache_size=1536MB
+      - effective_cache_size=${RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE:-1536MB}
       - -c
       - work_mem=16MB
       - -c
@@ -44,6 +44,7 @@ services:
       - pgdata:/var/lib/postgresql/data
     healthcheck: *postgres-health
     networks: [backend]
+    shm_size: ${RECALL_POSTGRES_SHM_SIZE:-512m}
     mem_limit: ${RECALL_POSTGRES_MEMORY:-2g}
     cpus: ${RECALL_POSTGRES_CPUS:-2}
     restart: unless-stopped
@@ -58,9 +59,9 @@ services:
     command:
       - postgres
       - -c
-      - shared_buffers=512MB
+      - shared_buffers=${RECALL_POSTGRES_SHARED_BUFFERS:-512MB}
       - -c
-      - effective_cache_size=1536MB
+      - effective_cache_size=${RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE:-1536MB}
       - -c
       - work_mem=16MB
     environment: *postgres-env
@@ -68,6 +69,7 @@ services:
       - paradedb-data:/var/lib/postgresql/data
     healthcheck: *postgres-health
     networks: [backend]
+    shm_size: ${RECALL_POSTGRES_SHM_SIZE:-512m}
     mem_limit: ${RECALL_POSTGRES_MEMORY:-2g}
     cpus: ${RECALL_POSTGRES_CPUS:-2}
     restart: unless-stopped

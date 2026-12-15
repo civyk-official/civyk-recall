@@ -45,10 +45,10 @@ in [Configuration](configuration.md); running the server day to day is in
    The server starts once Postgres is healthy and applies the database migrations. `jobs` and
    `ops` start once the server is healthy.
 5. Optional: let `jobs` download the local embedding model (about 91 MB, checked by size and
-   SHA-256): add `RECALL_MODEL_DOWNLOAD=true` to `.env` and run `docker compose up -d` again. It
-   computes record embeddings, but memory search stays exact plus lexical unless a caller selects
-   the semantic channel and sends a query embedding, which no client does today. Without the
-   model, search is lexical too.
+   SHA-256): add `RECALL_MODEL_DOWNLOAD=true` to `.env` and run `docker compose up -d` again. That
+   enables semantic code search (`code_search` `semantic`, `code_symbol` `similar`) and computes
+   record embeddings; add `RECALL_MEMORY_AUTO_EMBED=true` as well if you want memory searches to
+   auto-embed omitted-channel queries on the server. Without the model, search stays lexical.
 6. Issue the first admin key. It is printed once, alone on standard output:
 
    ```sh

@@ -463,7 +463,7 @@ names it.
 ### Other verbs
 
 `check links`, `validate`, `verify-archive`, `receipt`, `aliases`, `generate`, `doctor check`,
-`doctor verify`, `doctor lock`, `ingest`, `skills list|check|sync` (`sync` copies `SKILL.md` folders from a local brain checkout into the skill folders of Claude Code, Codex and Gemini CLI, not Antigravity), `clean`, `expire`, `sweep`,
+`doctor verify`, `doctor lock`, `ingest`, `skills list|check|sync` (`sync` copies `SKILL.md` folders from a local brain checkout into the skill folders of Claude Code, Codex, Gemini CLI, Antigravity, and Cursor), `clean`, `expire`, `sweep`,
 `recover` and `transaction` maintain a checkout. `brain <verb> --help` prints each one's grammar.
 
 ## Your data on the server
