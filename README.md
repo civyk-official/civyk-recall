@@ -5,7 +5,7 @@
 [![Images: GHCR](https://img.shields.io/badge/images-ghcr.io-blue.svg)](https://github.com/orgs/civyk-official/packages?repo_name=civyk-recall)
 [![Sigstore](https://img.shields.io/badge/Sigstore-signed-blue.svg)](https://sigstore.dev/)
 
-**Shared memory, a local 11-language code index, and cross-vendor coordination for AI coding agents — on one server you run yourself.** Connect Claude Code, Codex CLI, Antigravity, Cursor, and 21+ agents over MCP so they remember prior decisions, query your codebase without sending source files off your machine, and stop overwriting each other's files and branches.
+**Shared memory, local tree-sitter + ONNX code intelligence, 5-provider skill sync, and cross-vendor coordination for AI coding agents — on one server you run yourself.** Connect Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf, and 21+ agents over a **12-tool unified MCP server (`<= 2,500` tokens)** so they remember decisions with Hot Handoffs, query your codebase without sending working-tree files off your machine, and stop colliding on shared files and branches.
 
 [Why it exists](#the-problem) · [Capabilities](#what-runs-on-one-server) · [Quick start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#benchmarks) · [Docs](#documentation) · [Tutorials](#video-tutorials) · [Licence](#licence)
 
@@ -17,36 +17,35 @@ ______________________________________________________________________
 
 ## The problem
 
-Running AI coding agents across serious repositories quickly hits four everyday walls:
+Running AI coding agents across serious repositories hits four everyday walls:
 
-1. **Every new session starts from zero.** Yesterday's architectural decisions, bug fixes, and unfinished tasks disappear when a session closes, so agents repeat solved work or re-introduce old bugs.
-2. **Agents burn context re-grepping codebases.** Without a structural code map, each session reads files over and over just to trace callers, test targets, and change impact.
-3. **Context stays locked inside one vendor.** Memory or rules saved in one company's tool are invisible when you switch to another agent on the same repository.
-4. **Parallel agents collide on the same repo.** Multi-agent features rarely cross vendor lines — run Claude Code, Codex CLI, and Antigravity together and one edits a file another is rewriting or pushes to the same branch.
+1. **Every new session starts from zero.** Architectural decisions, resolved bugs, and unfinished loops disappear when a tab closes, so agents repeat solved work or re-introduce old bugs.
+2. **Agents burn context re-grepping codebases.** Without a structural code map, each session reads files over and over just to trace symbols, callers, test targets, and change impact.
+3. **Knowledge stays trapped inside one vendor.** Rules, `SKILL.md` skills, and session transcripts stay isolated when you switch between coding assistants.
+4. **Parallel agents collide on the same repo.** Running Claude Code, Codex CLI, and Antigravity concurrently causes overwritten edits and conflicting branch pushes because vendor setups do not coordinate across provider lines.
 
-**civyk-recall** fixes all four from one self-hosted Docker Compose server (`PostgreSQL 16` with `pgvector`) that your agents reach over MCP (`civyk-recall init` wires 21 clients and prints paste-in snippets for 6 more; see [the list](docs/commands.md#civyk-recall-init)).
+**civyk-recall** fixes all four from one self-hosted Docker Compose server (`PostgreSQL 16` with `pgvector`) connected via `civyk-recall setup` (`--rollback` receipts) and `civyk-recall init` (21+ agents wired cleanly + snippets for 6 more; see [the command reference](docs/commands.md#civyk-recall-init)).
 
 ______________________________________________________________________
 
 ## What runs on one server
 
-| Capability | What agents and teams get | Status / key detail |
+| Capability | What agents and teams get | Key architecture detail |
 | --- | --- | --- |
-| **Cross-vendor shared memory** | Notes, decisions, open loops with owners/triggers, private preferences, Claude Code & Antigravity session history, and token-budgeted `brain_start` task briefs. | **Zero setup in 0.3.1:** first note auto-creates a shared DB bank for your repo ([optional git-mirrored banks](docs/how-it-works.md)). **91.0%** mean accuracy on 100 LongMemEval-S questions with 0 remote LLM calls on write. |
-| **Local structural code index** | 13 `code_*` MCP tools (`code_search`, `code_symbol`, `code_explore`, `code_context`, `code_architecture`, `code_quality`, `code_tests`, etc.) parsing working trees with tree-sitter across **11 languages** + JSON, YAML, TOML, XML, and Markdown ([table](docs/how-it-works.md#the-code-index)). | Working-tree files **stay on your machine**; only extracted structures of committed trees upload for offline queries. Structural and lexical search today (`semantic` and `similar` return empty for now). |
+| **Cross-vendor shared memory & continuity** | Shared database project (`project:<folder>`) and `global` banks, optional DB-first git-mirrored governed banks, open loops with owners/triggers, private `user:<handle>` profiles, `<250`-token **Hot Handoffs** (`brain handoff`), **6-provider session history** (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf), and opt-in **Autopilot Sleep consolidation** (`brain sleep`) with Inbox digests and 30-day Undo. | Zero-setup shared DB banks from the first `brain_note`; **91.0%** mean accuracy on 100 LongMemEval-S questions with **0 remote LLM calls on write** and credential/injection write guards. |
+| **Local tree-sitter + ONNX code index** | Five focused MCP tools (`code_search`, `code_symbol`, `code_tests`, `code_context`, `code_status`, backed by 14 local code actions in `civyk-recall query`) parsing working trees locally across **11 programming languages** + JSON, YAML, TOML, XML, and Markdown ([table](docs/how-it-works.md#the-code-index)). | Dirty working trees **stay on your machine** (reverse WebSocket routing with committed-upload fallback). Compose images pre-seed SHA-256 `all-MiniLM-L6-v2` ONNX weights offline for semantic code search & similar symbols (`RECALL_MODEL_DOWNLOAD=false`). |
 | **Cross-vendor coordination** | Live session presence across **Claude Code, Codex CLI, and Antigravity**; expiring leases with monotonic fencing tokens on files (`paths:`), branches, deploys, and migrations; pre-edit refusal hooks; peer messages printed under an untrusted-data warning; web UI Inbox conflict resolution & Health active leases ([guide](docs/coordination.md)). | **Off by default:** turn on with `RECALL_COORDINATION_ENABLED=true` on the server + `civyk-recall coord enforce on` per machine. |
-| **Repo wiki, skills & learned fixes** | `code_wiki` searches agent-committed `memory/deep-wiki/<branch>/` Markdown pages with citations; `brain skills sync` syncs `SKILL.md` folders into Claude Code, Codex, and Gemini CLI (`/mcp` serves `skills/list` & `skills/get` from a git-mirrored `global` bank). | `code_wiki` is retrieval-only today (no server-side AI synthesis yet); `known_fix` background mining is off by default (`RECALL_LEARNED_FACTS_EVERY_SECS`). |
+| **Multi-provider skill sync & focused web UI** | `brain skills sync` keeps `SKILL.md` skills synchronized across **Claude Code, Codex CLI, Gemini CLI, Antigravity, and Cursor**; embedded React UI organized into **5 primary hubs** (`Inbox`, `Records`, `Sessions`, `Code`, `Usage`) + 15 Advanced routes in a collapsible drawer, with strictly host-local 90-day CLI analytics in `/usage`. | **Compact MCP budget:** `tools/list` exposes **12 unified tools (`<= 2,500` tokens)** (`brain_start`, `brain_note`, `brain_loop`, `search`, `show`, `sessions`, `profile`, and 5 `code_*` tools). |
 
-Under the hood, the deployment has five parts: a **Docker server stack** (REST `/v1`, MCP `/mcp`, web UI at `/`, `/metrics`, daily backups), a **Windows CLI & local daemon** (`civyk-recall` / `brain` and `civyk-recall-daemon`), **19 server MCP tools + 7 local stdio `brain_*` verbs**, a **web dashboard**, and **write-path injection/credential defence** that needs no LLM call and sends zero telemetry ([Security model](docs/security.md)).
+Under the hood, the deployment has five parts: a **3-service core Docker server stack** (`postgres`, `server`, `jobs` running REST `/v1`, MCP `/mcp`, web UI `/`, `/metrics`, and daily backups, plus optional `--profile worker`), a **Windows x64 CLI & local daemon** (`civyk-recall` / `brain` and `civyk-recall-daemon`), a **12-tool unified MCP interface (`<= 2,500` tokens)**, a **5-hub + 15-Advanced React UI**, and **write-path injection/credential defence** that needs no LLM call and sends zero telemetry ([Security model](docs/security.md)).
 
 > [!IMPORTANT]
 > **Limits and requirements to know up front**
 >
-> - **Platform:** The server runs anywhere Docker with Compose 2.24+ does; the local CLI and code-index daemon run on **Windows x64 only** today.
+> - **Platform:** The server runs anywhere Docker with Compose 2.24+ does; the local CLI and code-index daemon run on **Windows x64 only**.
 > - **Licence:** Proprietary — free for personal, non-commercial use; commercial use needs a per-seat licence ([Licence](#licence)). **Not open source.**
 > - **Coordination opt-in & hook boundary:** Off by default (`RECALL_COORDINATION_ENABLED=true` + `civyk-recall coord enforce on`; Codex also requires trusting hooks with `/hooks`). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`), **not shell commands** (`>`, `sed -i`, `cp`); branch pushes, deploys, and migrations are enforced by `civyk-recall rule-check ask`.
-> - **Optional model worker:** Server consolidation and wiki drafting require the opt-in `--profile worker` container and a signed-in model provider; paid calls stay disabled until explicitly enabled with caps and a spend ledger.
-> - **Search & wiki scope:** Code search is structural and lexical today (`semantic` and `similar` return empty with a `degraded` note); `code_wiki` is retrieval-only.
+> - **Optional model worker & memory auto-embed:** Wiki synthesis, clustering, and provider-backed Sleep synthesis require `--profile worker` and a signed-in provider (paid calls disabled until opted in with caps). Published Compose images pre-seed `all-MiniLM-L6-v2` offline (`RECALL_MODEL_DOWNLOAD=false`), while `RECALL_MEMORY_AUTO_EMBED=false` keeps omitted-channel memory recall exact + lexical unless enabled.
 
 ______________________________________________________________________
 
@@ -67,7 +66,7 @@ docker compose up -d
 curl http://127.0.0.1:7878/readyz
 ```
 
-This starts `postgres` (pinned by digest), `server`, `jobs`, and `ops` from `ghcr.io/civyk-official/civyk-recall-server`. Add `--profile worker` to run `ghcr.io/civyk-official/civyk-recall-worker` for optional model passes. By default it binds `127.0.0.1:7878` only ([remote access setup](docs/install.md#reach-the-server-from-other-machines)).
+This starts `postgres` (pinned by digest), `server`, and `jobs` (background queue + readiness probe, metrics snapshots, daily backups) from `ghcr.io/civyk-official/civyk-recall-server`. Add `--profile worker` to run `ghcr.io/civyk-official/civyk-recall-worker` for optional model passes. By default it binds `127.0.0.1:7878` only ([remote access setup](docs/install.md#reach-the-server-from-other-machines)).
 
 Issue the first admin key (printed once), then open `http://127.0.0.1:7878/` and sign in with tenant `default`:
 
@@ -98,14 +97,14 @@ civyk-recall agent login --server http://127.0.0.1:7878
 # Open the printed /device link, sign in to the web UI, and approve the code.
 
 cd C:\path\to\your\project
-civyk-recall init --list                                   # all supported agents
-civyk-recall init --agent claude --plan                    # prints the plan and its sha256
+civyk-recall setup                                         # discovers installed agents, configures MCP with --rollback receipts
+civyk-recall init --agent claude --plan                    # prints hook/instruction plan and sha256
 civyk-recall init --agent claude --apply --approved-hash <sha256>
 ```
 
-`init` writes the `civyk-recall` MCP entry (defaulting to stdio using your machine's saved sign-in, so no API key is written into config files). Restart your agent and ask it to call `brain_start`.
+`setup` configures the unified `civyk-recall` MCP entry (`brain mcp`, using your machine's saved sign-in so no API key is written into agent files) with `--rollback` support; `init` adds repository instructions and hooks. Restart your agent and ask it to call `brain_start`.
 
-- **Zero-setup first notes (0.3.1+):** Once signed in, notes written inside a repository folder auto-create a shared `project:<folder>` bank on the server (notes elsewhere go to `global`, preferences stay private in `user:<handle>`). No bank setup or git repository is required.
+- **Zero-setup first notes:** Once signed in, notes written inside a repository folder auto-create a shared `project:<folder>` bank on the server (notes elsewhere go to `global`, preferences stay private in `user:<handle>`). No bank setup or git repository is required.
 - **Turning on cross-agent coordination:** `init` also wires hooks for Claude Code, Codex CLI, and Antigravity (inactive until enabled). Set `RECALL_COORDINATION_ENABLED=true` on the server and run `civyk-recall coord enforce on` per machine (and run `/hooks` in Codex to approve). See [Cross-agent coordination](docs/coordination.md).
 
 ______________________________________________________________________
@@ -115,16 +114,15 @@ ______________________________________________________________________
 ```mermaid
 flowchart LR
   subgraph dev["Developer machine (Windows)"]
-    agent["AI coding agent<br/>(Claude Code, Codex, Cursor, ...)"]
-    shim["brain mcp<br/>(stdio entry)"]
+    agent["AI coding agent<br/>(Claude Code, Codex, Antigravity, Cursor, ...)"]
+    shim["brain mcp<br/>(12-tool stdio shim)"]
     cli["civyk-recall CLI<br/>(also: brain)"]
     daemon["civyk-recall-daemon<br/>indexer and watchers"]
     wt[("working trees")]
   end
   subgraph host["Server host (Docker compose)"]
     server["server<br/>REST /v1, MCP /mcp, web UI, /metrics"]
-    jobs["jobs<br/>embeddings, mirror pulls, retention"]
-    ops["ops<br/>readiness probe, daily backup"]
+    jobs["jobs<br/>embeddings, mirror pulls, retention, probe, daily backup"]
     worker["worker (opt-in)<br/>model passes"]
     pg[("PostgreSQL 16<br/>pgvector")]
   end
@@ -140,7 +138,6 @@ flowchart LR
   browser --> server
   server --> pg
   jobs --> pg
-  ops --> pg
   worker --> pg
   server -- "commit, push" --> git
   jobs -- "pull" --> git

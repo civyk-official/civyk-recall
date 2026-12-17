@@ -14,18 +14,17 @@ Liveness and readiness are separate:
   reports the active lexical backend and the installed extensions. It needs no key, so it carries
   counts only, never tenant or bank names.
 - `GET /v1/tenants/{t}/status` (with a key) gives the tenant's view: the readiness causes, the
-  availability measured by the `ops` probe over 30 days, the MCP success rate and the share of
+  availability measured by the `jobs` probe over 30 days, the MCP success rate and the share of
   5xx answers over 7 days, and the backup state.
-- The web UI's Health screen shows the same, and the Inbox strip shows each degraded cause.
+- The web UI's `Advanced -> Operate -> Health` screen shows the same, and the Inbox strip shows each degraded cause.
 
-The `ops` service probes `/readyz` every minute and keeps the samples for 35 days. A dead server
-shows as `unreachable`; a stopped `ops` container shows as missing samples, not as downtime.
+The `jobs` service runs an internal ops schedule that probes `/readyz` every minute and keeps the samples for 35 days. A dead server shows as `unreachable`; a stopped `jobs` container shows as missing samples, not as downtime.
 
 ## Metrics
 
 `GET /metrics` is Prometheus text and needs no key: scrape it on the host, never over the LAN (the
 LAN HTTPS proxy answers 404 on it). Nothing in the stack keeps these series; point your own
-Prometheus at the server and, for job counters, at the `jobs` and `ops` metrics listeners.
+Prometheus at the server and, for job counters, at the `jobs` metrics listener.
 
 | Metric | Meaning |
 | --- | --- |
@@ -47,7 +46,7 @@ it. Quote the id when you trace a failed call.
 
 ## Container hardening
 
-- The server, `jobs`, `worker` and `ops` run as a non-root user (uid 10001) with a read-only root
+- The `server`, `jobs` and `worker` containers run as a non-root user (uid 10001) with a read-only root
   filesystem, a `tmpfs` at `/tmp`, no capabilities and `no-new-privileges`, under Docker's init.
 - `pids_limit`, `mem_limit` and `cpus` bound every service.
 - On stop, the server answers `/readyz` with `503 shutting_down` for 2 s while it still serves,
@@ -61,7 +60,7 @@ each other. It is off by default and takes two steps.
 
 | Where | Switch | Effect |
 | --- | --- | --- |
-| Server | `RECALL_COORDINATION_ENABLED=true` in `.env`, then `docker compose up -d` | The `/coord` routes, the `coord` tool and the Health and Inbox panels work. Off: `coordination_disabled` and no panels |
+| Server | `RECALL_COORDINATION_ENABLED=true` in `.env`, then `docker compose up -d` | The `/coord` routes and the Health and Inbox coordination panels work. Off: `coordination_disabled` and no panels |
 | Each machine | `civyk-recall coord enforce on` | That machine's agent hooks, `rule-check` and release scripts ask the server. Not on: they make no coordination request |
 
 - **Check it.** `civyk-recall coord status` (or `GET /v1/tenants/{t}/coord/status`, which answers
@@ -166,7 +165,7 @@ install.
    ```
 
    The new server applies the new migrations at start; one server migrates while others wait.
-   `jobs`, `worker` and `ops` start after the server is healthy and never migrate.
+   `jobs` and `worker` start after the server is healthy and never migrate.
 
    Migrations 0091 to 0093 add cross-agent coordination and run even while coordination is off. All
    three only add. 0091 (arriving in 0.2.0) takes a brief exclusive lock on the `api_keys` table,
@@ -194,7 +193,7 @@ install.
 Migrations are forward-only. An older build refuses a schema with migrations it does not know; do
 not get past that with `RECALL_MIGRATE_ON_START=false`. To roll back:
 
-1. Stop the new version: `docker compose stop server jobs worker ops`.
+1. Stop the new version: `docker compose stop server jobs worker`.
 2. Set `RECALL_TAG` back to the previous release and `docker compose pull`.
 3. Empty the database, then restore the backup from upgrade step 1:
 
@@ -211,11 +210,11 @@ not get past that with `RECALL_MIGRATE_ON_START=false`. To roll back:
 Writes accepted between the upgrade and the rollback are lost for database-only data. That includes coordination sessions, leases and messages made after the upgrade; they are short-lived and agents register again on their next hook. Governed
 banks lose nothing: git is canonical, and the restored mirror pulls the newer commits again.
 
-From 0.3.1 on (migration 0094) more data can live only in the database: a database-first tenant's
+For database-first shared banks (migration 0094), more data can live only in the database: a database-first tenant's
 shared `global` and project banks, their kept history, and the notes, loops and supersedes users
-wrote there. A build before 0094 has no such banks, so a rollback by restore loses them. A governed
-tenant (every install upgraded from before 0094) holds none unless an admin created a
-database-stored bank by hand. Before a rollback:
+wrote there. An older build without migration 0094 has no such banks, so a rollback by restore loses them. A governed
+tenant (installed under `governed` mode) holds none unless an admin created a
+database-stored bank by hand. Before such a rollback:
 
 1. List what would be lost: `docker compose exec -T postgres psql -U recall -d recall -c "SELECT
    b.tenant_id, b.id, count(r.record_id) FROM banks b LEFT JOIN records r ON r.tenant_id =
@@ -287,8 +286,8 @@ Start with `GET /readyz` and `GET /v1/tenants/{t}/status`.
 | `mirror_never_synced` | A mirror was added but never synced | `civyk-recall-server mirror pull --bank B`; start `jobs` if it is not running |
 | `dead_lettered_jobs` | Jobs spent their attempts recently | Read their `last_error`; fix the cause, then `civyk-recall-server jobs requeue <id>` or Requeue on the Jobs screen |
 | `mirror_drift` | The latest drift check found git and the rows differ, or found credential-shaped text | Read the report before trusting the mirror; fix the source, then `mirror rebuild` |
-| `backup_failing` | The latest scheduled backup failed | Read `docker compose logs ops`; usual causes: the `backups` volume is full, or `RECALL_PG_TIMEOUT_SECS` is too short |
-| `backup_stale` | No scheduled backup succeeded within two periods | Check that `ops` runs and read its log |
+| `backup_failing` | The latest scheduled backup failed | Read `docker compose logs jobs`; usual causes: the `backups` volume is full, or `RECALL_PG_TIMEOUT_SECS` is too short |
+| `backup_stale` | No scheduled backup succeeded within two periods | Check that `jobs` runs and read its log |
 | `status_unavailable` | The checks failed or took longer than 2 s | The database is slow or failing; look for `health.read_failed` in the server log |
 
 ### Other failures

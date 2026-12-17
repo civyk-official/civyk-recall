@@ -5,16 +5,15 @@ server. Each section links to the page with the full detail.
 
 ## The containers
 
-civyk-recall runs as several containers from one `docker compose` stack (project name
-`civyk-recall`). The `server`, `jobs` and `ops` services run the same program,
+civyk-recall runs as three core containers (plus optional profiles) from one `docker compose` stack (project name
+`civyk-recall`). The `server` and `jobs` services run the same program,
 `civyk-recall-server`, each in a different mode.
 
 | Container | Starts | What it does | What it holds |
 | --- | --- | --- | --- |
 | `postgres` | always | the database (PostgreSQL 16 with pgvector) | the `pgdata` volume: every row |
-| `server` | always | answers every request: REST, MCP, the web UI, `/metrics`; migrates the schema at start | the `data` volume (mirror clones, embedding model), the `backups` volume, the governed banks' deploy key (read-only) |
-| `jobs` | always | background work: embeddings, pulls of governed banks from git, the daily drift check, retention | shares `data` and the deploy key with the server |
-| `ops` | always | the availability probe every minute, metrics snapshots and the daily database dump | the `backups` volume (the last 7 dumps by default) |
+| `server` | always | answers every request: REST, MCP (`/mcp`), the web UI, `/metrics`; migrates the schema at start | the `data` volume (mirror clones, embedding model), the `backups` volume, the governed banks' deploy key (read-only) |
+| `jobs` | always | background work (embeddings, mirror pulls, drift, retention, deterministic Sleep passes) plus the ops schedule (`/readyz` probe every minute, `/metrics` snapshots, daily dump) | shares `data`, `backups`, and the deploy key with the server |
 | `worker` | opt-in (profile `worker`) | the model passes that run the subscription CLIs (Claude Code, Codex, Gemini CLI) | the `providers` volume: those CLIs' sign-ins, which nothing else mounts |
 | `paradedb` | opt-in (profile `paradedb`) | an alternative Postgres with BM25 search (`pg_search`, AGPL-3.0) | its own volume |
 | `caddy` | opt-in (`docker-compose.tls.yml`) | HTTPS for your LAN in front of the server | its CA root and key |
@@ -72,9 +71,9 @@ rows (write-through). The `jobs` container pulls each governed bank on a schedul
 elsewhere show up too. If the database is lost, these banks come back from git with
 `civyk-recall-server mirror rebuild --bank <bank>`.
 
-**Database-only data: backups protect it.** User banks and profiles, a fresh install's shared `global` and project banks, session history, scratch and
+**Database-only data: backups protect it.** User banks and profiles, shared `global` and project banks, 6-provider session history, scratch and
 harness banks, code indexes, the spend ledger, the audit log and jobs live only in Postgres. The
-`ops` container dumps the whole database every day and keeps the last 7. Copy the dumps off the
+`jobs` container runs the daily backup schedule and keeps the last 7 dumps. Copy the dumps off the
 host: see [Backup and restore](backup-restore.md).
 
 ## How memory is searched
@@ -95,11 +94,11 @@ Records are ranked in two places:
 | temporal | records dated inside the window the question names | off unless selected |
 
 The lexical backend is BM25 computed in SQL over a tsvector, or ParadeDB's BM25 when the
-`paradedb` profile is active. `/readyz` reports which one runs. The embedding model is downloaded
-into the `data` volume only when `RECALL_MODEL_DOWNLOAD=true` (default `false`); without it,
-search stays lexical-only. Even with the model, the semantic channel runs only when a caller
-selects it and sends a query embedding, and no client sends one today. Memory search is exact plus
-lexical by default. Writing a record never calls a remote model: embeddings are computed locally.
+`paradedb` profile is active. `/readyz` reports which one runs. Published Compose images pre-seed
+the SHA-256-verified `all-MiniLM-L6-v2` ONNX weights offline (`RECALL_MODEL_DOWNLOAD=false`), so
+explicit `channels=["semantic"]` memory queries and semantic code search work out of the box with
+zero runtime downloads or remote LLM calls (`RECALL_MEMORY_AUTO_EMBED=false` keeps omitted-channel
+memory recall exact + lexical unless opted in). Writing a record never calls a remote model.
 
 ## Writing memory
 
@@ -136,30 +135,27 @@ tree content is uploaded only when the bank's code policy allows it and you turn
 - **Repository identity** comes from the normalised origin URL, else from the root commits, else
   from the machine and path. Content is shared across branches, worktrees and machines within one
   tenant, never across tenants.
-- **How code is found.** Code retrieval is exact, lexical and file-path matching plus structural
-  queries (symbols, callers, impact) over the symbol index. There is no semantic channel for code
-  yet: `code_search` `semantic` and `code_symbol` `similar` return an empty list with a degraded
-  note, and `code_explore` and `code_context` run without it.
+- **How code is found.** Code retrieval combines exact, lexical and structural queries (symbols,
+  callers, impact, tests, diffs, committed `deep-wiki` lookup) with local ONNX semantic code search
+  (`code_search(mode="semantic")` and `code_symbol(action="similar")`) using the pre-seeded
+  `all-MiniLM-L6-v2` weights offline. On non-preseeded builds without a model, `semantic` and
+  `similar` return an empty list with a `symbol_embeddings` note and lexical/structural search runs normally.
 - **Where a code tool is answered.** Through the server, the freshest agent holding the repository
   answers over its reverse channel within the tool's deadline (3 s, or 60 s for slow actions, by
   default). Otherwise the server answers from the newest upload and names each step it could not
-  run in `degraded`. `code_git` needs a checkout, so only an online agent answers it.
-- **Wiki.** The product does not write the wiki on its own. It is the `memory/deep-wiki/<branch>/`
-  tree of Markdown pages that an agent commits to the repository. The daemon uploads it, the
-  server's `wiki_refresh` job indexes it, and `code_wiki` `ask` returns matching sections with
-  citations (retrieval only, no written answer; `mode=answer` and `deep` are answered as `rag`
-  with a `wiki_llm` degraded note). `generate`, `plan`, `page_context` and `save_page` answer
-  `not_served`. Draft proposals from the `wiki_refresh` job need a provider: the `worker` profile,
-  a signed-in provider and the paid switch on.
+  run in `degraded`. Git working-tree diff actions need a checkout, so only an online agent answers them.
+- **Wiki.** The product indexes committed `memory/deep-wiki/<branch>/` Markdown pages that agents maintain
+  in the repository. The daemon uploads them, the `wiki_refresh` job can draft proposals (with the
+  optional `--profile worker` and signed-in provider), and `code_context(action="wiki")` retrieves matching
+  sections with citations.
 
 ## How agents connect
 
 One server process answers:
 
-- REST under `/v1/...` (the CLI and the web UI use it);
-- MCP at `/mcp`: one MCP server named `civyk-recall`, with the memory tools, the `coord` tool and
-  the `code_*` tools;
-- the web UI at `/`, and the device login page at `/device`;
+- REST under `/v1/...` (the CLI, hooks, coordination, and the web UI use it);
+- MCP at `/mcp`: one compact unified MCP server named `civyk-recall` (**12 tools, `<= 2,500` tokens** across memory, Hot Handoffs, sessions, and `code_*` intelligence);
+- the focused 5-hub web UI at `/` (`Inbox`, `Records`, `Sessions`, `Code`, `Usage` + 15 Advanced routes), and the device login page at `/device`;
 - `/healthz`, `/readyz` and `/metrics`.
 
 **Signing a machine in.** `civyk-recall agent login --server <url>` starts a device login: you
@@ -168,14 +164,16 @@ Windows Credential Manager, or, when that is unavailable, in a file under the da
 `%USERPROFILE%\.civyk\memory` that only you can read. `RECALL_SERVER_URL`, `RECALL_API_KEY` and
 `RECALL_TENANT` override the saved sign-in.
 
-**Wiring agents.** `civyk-recall init` writes one MCP entry, `civyk-recall`, into each agent's
-configuration, as a plan you approve by its hash before anything is written:
+**Wiring agents.** `civyk-recall setup` discovers installed agents and configures the unified
+`civyk-recall` MCP entry (`brain mcp`, with `--rollback` receipts), while `civyk-recall init` wires
+project hooks and instructions as a hash-approved plan:
 
 - By default the entry runs the stdio shim (`brain mcp`). It uses the machine's saved sign-in, so no
-  key is written into any file, and it forwards to the server's `/mcp`. It adds the memory verbs
-  (`brain_start`, `brain_find`, ...) and gives the `code_*` tools your working folder.
-- With `--http`, agents that support HTTP MCP get the server's `<server>/mcp` directly, with the key
-  read from the `RECALL_API_KEY` environment variable.
+  key is written into any file, forwards to `/mcp`, supplies `<250`-token Hot Handoffs in
+  `brain_start`, and passes your working folder to `code_*` tools.
+- With `--http`, agents that support HTTP MCP get `<server>/mcp` directly, with the key read from
+  the `RECALL_API_KEY` environment variable.
+- `brain skills sync` keeps `SKILL.md` skills synchronized across **Claude Code, Codex CLI, Gemini CLI, Antigravity, and Cursor**.
 
 **When the server is away.** A write the server cannot take (no answer, a timeout, a 5xx) goes
 into a local spool and is sent later: `civyk-recall agent spool status` shows it and
@@ -198,8 +196,8 @@ install, where `global` lives in the database, the catalog is empty. Details: [M
 ## FAQ
 
 **Is it one container or several?**
-Several: `postgres`, `server`, `jobs` and `ops` always, plus `worker`, `paradedb` and the HTTPS
-proxy when you turn them on.
+Three core containers (`postgres`, `server`, `jobs`), plus `worker`, `paradedb` and the HTTPS
+proxy (`caddy`) when you turn those profiles/overlays on.
 
 **Is it MCP or its own API?**
 Both, from one server: a REST API under `/v1` and MCP at `/mcp`.

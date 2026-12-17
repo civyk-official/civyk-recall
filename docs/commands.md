@@ -94,6 +94,14 @@ second one exits 3.
 
 ## Wiring agents
 
+### `civyk-recall setup`
+
+Discovers installed AI coding agents (`claude-code`, `codex`, `antigravity`, `gemini-cli`, `cursor`, `windsurf`), registers the unified 12-tool `brain mcp` stdio server in each client's config cleanly, writes repo-local instructions (listed in `.git/info/exclude` unless `--team` is passed), and records a reversible SHA-256 receipt under `<data dir>/setup-receipts/`.
+
+- `civyk-recall setup --plan` prints changes without writing anything.
+- `civyk-recall setup --rollback [<receipt>]` restores files from the last (or named) receipt if untouched by manual edits.
+- `civyk-recall setup --sync-mcp` copies third-party MCP definitions safely between installed clients (`<redacted>` secret previews, reversible via `--rollback`).
+
 ### `civyk-recall init`
 
 Configures coding agents' MCP settings. Every change is a plan you approve by its hash; apply keeps
@@ -191,12 +199,14 @@ memory verbs. Options: `--provider NAME` (repeatable: `claude`, `codex`, `gemini
 `--rollback`, `--name civyk-recall|brain` (the command name the pointer uses) and `--alias` (the
 plan for a `brain` command that runs this executable).
 
-### `civyk-recall tools trim | protect | unprotect`
+### `civyk-recall tools trim | protect | unprotect | stats`
 
 Proposes, from your session history, the other MCP servers and skills that your sessions in a
 repository load but never use, and trims the ones you approve in the project's
 `.claude/settings.local.json`. civyk-recall's own server and skills and your protect list are never
 trimmed. `tools trim --restore` removes every entry it wrote.
+
+`civyk-recall tools stats [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--json]` inspects host-local 90-day CLI tool-usage telemetry from `<data dir>/tool-usage-90d` (strictly local to the machine, never sent to Postgres or exports).
 
 ## Cross-agent coordination
 
@@ -245,8 +255,6 @@ approval.
 
 Exit codes: 0 success; 2 usage or validation error; 3 conflict or not found; 4 busy, over a cap or
 coordination off; 5 refused by sign-in or role; 6 transport or configuration error.
-
-**Same as:** the MCP tool [`coord`](mcp-tools.md#coord).
 
 ```console
 $ civyk-recall coord enforce status
@@ -332,8 +340,8 @@ executable is installed under that name) and `civyk-recall brain <verb>`.
   unreachable. `RECALL_FORWARD=off` writes the local checkout on purpose.
 - **Without a local brain** (a fresh install: signed in with `civyk-recall agent login`, no
   checkout), `start`, `find`, `note` (with `learn`, `decide`, `event` and `fact`), `loop` and
-  `supersede` are answered by the server instead, as the agent's `brain_start`, `brain_find`,
-  `brain_note` and `brain_loop` tools are. On a fresh server a note from a repository folder goes to
+  `supersede` are answered by the server instead, as the agent's `brain_start`, `search`,
+  `brain_note` and `brain_loop` MCP tools are. On a fresh server a note from a repository folder goes to
   `project:<slug>` (created by its first note), a note elsewhere to `global`, and every user of the
   tenant reads both ([Banks](how-it-works.md#tenants-banks-and-read-sets)). Preferences and the
   profile stay in your private bank `user:<handle>`. When the repository's bank cannot take the
@@ -442,6 +450,18 @@ with a manifest row. `--into <successor id>` retires a record under an existing 
 Never edit a record file by hand. `--note "<why>"` gives the reason; `--approval-ref` is required
 for rules and global knowledge cards.
 
+### `brain handoff`
+
+Saves or inspects `<250`-token cross-provider Hot Handoff checkpoints surfaced automatically on the next `brain start` / `brain_start` (`brain handoff [save|show] [--project <slug>] [--summary "<text>"] [--next-step "<step>"] [--json]`).
+
+### `brain sleep`
+
+Previews, runs, configures, or reverts **Autopilot Sleep consolidation** (`civyk-recall sleep` too):
+- `brain sleep --dry-run` — previews consolidation without mutating records (`sleep_dry_run_required` clears after dry run succeeds).
+- `brain sleep` / `brain sleep status` — runs consolidation or inspects policy, runs, and quarantine counts.
+- `brain sleep enable` / `disable` — turns background Sleep schedules on/off (`--min-sessions`, `--idle-minutes`, `--cooldown-hours`).
+- `brain sleep undo [<run_id>]` — reverts a live Sleep run within the 30-day window via quotient-DAG undo.
+
 ### `brain propose | approve | withdraw | proposals`
 
 The owner lane: `propose` files a proposal for a change that needs a person's approval, `approve`
@@ -463,7 +483,7 @@ names it.
 ### Other verbs
 
 `check links`, `validate`, `verify-archive`, `receipt`, `aliases`, `generate`, `doctor check`,
-`doctor verify`, `doctor lock`, `ingest`, `skills list|check|sync` (`sync` copies `SKILL.md` folders from a local brain checkout into the skill folders of Claude Code, Codex and Gemini CLI, not Antigravity), `clean`, `expire`, `sweep`,
+`doctor verify`, `doctor lock`, `ingest`, `skills list|check|sync` (`sync` synchronizes `SKILL.md` folders across Claude Code, Codex CLI, Gemini CLI, Antigravity, and Cursor), `clean`, `expire`, `sweep`,
 `recover` and `transaction` maintain a checkout. `brain <verb> --help` prints each one's grammar.
 
 ## Your data on the server
@@ -525,8 +545,8 @@ the pepper are set: `docker compose exec -T server civyk-recall-server <command>
 | Command | What it does |
 | --- | --- |
 | `serve [--bind ADDR] [--mode laptop\|server]` | Runs the server (the `server` service) |
-| `worker [--workers N] [--no-providers\|--providers-only] [--metrics-bind ADDR]` | Runs the job loops (`jobs` and `worker` services) |
-| `worker --ops-only [--metrics-bind ADDR]` | Runs the probe, metrics snapshots and scheduled backups (`ops` service) |
+| `worker [--workers N] [--no-providers\|--providers-only] [--metrics-bind ADDR]` | Runs the job loops (`jobs` with `--no-providers` also runs the ops schedule; `worker` runs provider jobs) |
+| `worker --ops-only [--metrics-bind ADDR]` | Runs the probe, metrics snapshots and scheduled backups standalone (folded into `jobs` by default) |
 | `backup --out FILE` | Writes a custom-format `pg_dump` |
 | `restore --in FILE [--clean]` | Restores a dump in one transaction |
 | `healthcheck [--url URL]` | Exits 0 when the URL answers 200 within 5 s |
