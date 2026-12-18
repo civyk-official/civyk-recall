@@ -18,18 +18,15 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_ENV_FILE` | `.env` | The env file every service reads |
 | `RECALL_PUBLISH` | `127.0.0.1:7878` | Where the host publishes the server's port 7878 |
 | `RECALL_DB_HOST` | `postgres` | `postgres`, or `paradedb` with the `paradedb` profile |
-| `RECALL_IMAGE` | `ghcr.io/civyk-official/civyk-recall-server:<RECALL_TAG>` | Image of `server`, `jobs` and `ops`; set it to pin a digest |
+| `RECALL_IMAGE` | `ghcr.io/civyk-official/civyk-recall-server:<RECALL_TAG>` | Image of `server` and `jobs`; set it to pin a digest |
 | `RECALL_WORKER_IMAGE` | `ghcr.io/civyk-official/civyk-recall-worker:<RECALL_TAG>` | Image of the opt-in `worker` |
 | `RECALL_POSTGRES_IMAGE` | `pgvector/pgvector:pg16`, pinned by digest | Image of `postgres`. Change it only on purpose: see [Changing the PostgreSQL image](operations.md#changing-the-postgresql-image) |
 | `RECALL_PARADEDB_IMAGE` | `paradedb/paradedb:0.19.5-pg16` | Image of the opt-in `paradedb` |
 | `RECALL_PROVIDER_PROXY` | empty | Egress proxy for the provider CLIs, passed to them as `HTTPS_PROXY` |
 | `RECALL_SERVER_MEMORY`, `RECALL_SERVER_CPUS` | `2g`, `2` | Limits of the server |
 | `RECALL_POSTGRES_MEMORY`, `RECALL_POSTGRES_CPUS` | `2g`, `2` | Limits of Postgres (and ParadeDB) |
-| `RECALL_POSTGRES_SHM_SIZE` | `512m` | Shared memory (`/dev/shm`) size of Postgres (and ParadeDB) |
-| `RECALL_POSTGRES_SHARED_BUFFERS`, `RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE` | `512MB`, `1536MB` | Postgres `shared_buffers` and `effective_cache_size` passed at container start |
-| `RECALL_JOBS_MEMORY`, `RECALL_JOBS_CPUS` | `2g`, `1` | Limits of `jobs` |
+| `RECALL_JOBS_MEMORY`, `RECALL_JOBS_CPUS` | `2g`, `1` | Limits of `jobs` (including the ops schedule) |
 | `RECALL_WORKER_MEMORY`, `RECALL_WORKER_CPUS` | `4g`, `2` | Limits of `worker` |
-| `RECALL_OPS_MEMORY`, `RECALL_OPS_CPUS` | `512m`, `1` | Limits of `ops` |
 | `RECALL_TLS_HOST`, `RECALL_TLS_PUBLISH` | none, `0.0.0.0:443` | The LAN HTTPS proxy's host name and published address (`docker-compose.tls.yml`) |
 | `RECALL_CADDY_IMAGE`, `RECALL_CADDY_MEMORY`, `RECALL_CADDY_CPUS` | `caddy:2.10.2-alpine`, `256m`, `1` | The proxy's image and limits |
 
@@ -44,9 +41,9 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_PUBLIC_URL` | unset | `http(s)://` URL | The URL people open; the device login link is `<url>/device`. Set it behind any proxy |
 | `RECALL_MIGRATE_ON_START` | `true` | `true`, `false` | Apply pending migrations at start |
 | `RECALL_MIRROR_WEBHOOK_SECRET` (or `_FILE`) | unset | text | HMAC secret of the push webhook `POST /v1/tenants/{tenant}/mirror/webhook`; unset turns the webhook off |
-| `RECALL_MODEL_DOWNLOAD` | `false` | `true`, `false` | Download the local embedding model into the data volume. Off: search stays lexical |
-| `RECALL_MEMORY_AUTO_EMBED` | `false` | `true`, `false`, `1`, `0` | Auto-embed memory recall queries on the server even when `channels` is omitted |
-| `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination: the `coord` tool and `/coord` routes. Off by default; turning it on is the first of [two steps](coordination.md#turn-it-on-two-steps). Any other value stops the server at start |
+| `RECALL_MODEL_DOWNLOAD` | `false` | `true`, `false` | Download the local `all-MiniLM-L6-v2` ONNX model if missing (`deploy/compose.yaml` images already pre-seed it offline) |
+| `RECALL_MEMORY_AUTO_EMBED` | `false` | `true`, `false`, `1`, `0` | Auto-embed memory `search` queries on the server when `channels` is omitted (off keeps omitted-channel recall exact + lexical; explicit `channels=["semantic"]` embeds whenever the model is present) |
+| `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination: the `/coord` routes and UI panels. Off by default; turning it on is the first of [two steps](coordination.md#turn-it-on-two-steps). Any other value stops the server at start |
 | `RUST_LOG` | `info` | tracing filter | Log filter; logs go to standard error |
 
 ### Limits
@@ -94,12 +91,11 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_WORKERS` | `2` | Job claim loops |
 | `RECALL_RETENTION_EVERY_SECS` | `3600` | Period of the retention job |
 | `RECALL_EMBED_EVERY_SECS` | `600` | How often records without a vector are looked for |
-| `RECALL_CODE_EMBED_EVERY_SECS` | `600` | How often uploaded code trees without symbol vectors are looked for (`0`: off) |
 | `RECALL_CLUSTERS_EVERY_SECS` | `21600` | Period of the memory clusters job (worker profile) |
 | `RECALL_CONSOLIDATE_EVERY_SECS` | `86400` | Period of consolidation drafts; drafts wait on Review |
 | `RECALL_STANDING_REFRESH_EVERY_SECS` | `86400` | Period of standing-answer drafts |
 | `RECALL_WIKI_REFRESH_EVERY_SECS` | `3600` | How often uploaded wikis are queued for a refresh pass |
-| `RECALL_LEARNED_FACTS_EVERY_SECS` | `3600` | Period of the job that turns failure-then-fix pairs in your sessions into learned fixes (`known_fix`); `0` turns it off |
+| `RECALL_LEARNED_FACTS_EVERY_SECS` | `0` (off) | Period of the job that turns failure-then-fix pairs in your sessions into learned fixes surfaced on **Learned facts** and `brain_start` |
 | `RECALL_ARCHIVE_SWEEP_EVERY_SECS` | `86400` | Archive closed loops, lapsed facts and stale proposals in a write-through `global` bank |
 | `RECALL_PROPOSAL_EXPIRY_EVERY_SECS` | `0` (off) | Archive proposals left unapplied for 14 days |
 | `RECALL_PROFILE_EXPORT_EVERY_SECS` | `600` | Reconcile period of git-exported profiles |
@@ -109,7 +105,7 @@ These are read by `docker-compose.yml` itself.
 
 `0` turns a schedule off where the table says so.
 
-### Ops schedule (probe and backups)
+### Ops schedule (in `jobs`: probe and backups)
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

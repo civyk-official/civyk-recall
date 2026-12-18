@@ -35,9 +35,9 @@ Resource names:
 
 ## Turn it on: two steps
 
-1. **On the server**, set `RECALL_COORDINATION_ENABLED=true` in `deploy/.env` and restart:
+1. **On the server**, set `RECALL_COORDINATION_ENABLED=true` in `.env` and restart:
    `docker compose up -d`. `civyk-recall coord status` then answers `"enabled": true`. While the
-   setting is off the `coord` tool is listed but answers `coordination_disabled`.
+   setting is off the `/coord` routes answer `coordination_disabled`.
 2. **On each machine that should take part**, its owner runs `civyk-recall coord enforce on`. The
    opt-in is kept for the signed-in server and tenant. `coord enforce status` shows it and
    `coord enforce off` withdraws it (`off --all` clears every opt-in).
@@ -45,7 +45,7 @@ Resource names:
 Until step 2 is done on a machine, its agent hooks, its `rule-check` and the release scripts make
 **no network call** about coordination and behave as before. Once a machine has opted in, these
 checks fail closed: if the server cannot be asked, or answers without a plain `enabled` value, the
-check refuses. The web UI, the `coord` commands and the `coord` MCP tool need only step 1.
+check refuses. The web UI and the `civyk-recall coord` CLI need only step 1.
 
 ## Wire the agents
 
@@ -164,5 +164,4 @@ back.
 ## Reference
 
 - Commands: [`coord`, `hook coord`, `rule-check`](commands.md#civyk-recall-coord)
-- The `coord` MCP tool: [MCP tools](mcp-tools.md#coord)
 - Settings: [Configuration](configuration.md)

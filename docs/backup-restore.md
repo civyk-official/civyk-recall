@@ -10,7 +10,7 @@ civyk-recall keeps two kinds of data, and each is protected differently:
 
 ## Scheduled backups
 
-The `ops` service, on by default, dumps the whole database every day into the `backups` volume as
+The `jobs` service, on by default, runs the ops schedule to dump the whole database every day into the `backups` volume as
 `civyk-recall-<UTC stamp>.dump` (a `pg_dump` custom-format file). No OS scheduler is involved.
 
 - After a success it keeps at most `RECALL_BACKUP_KEEP` scheduled dumps (default 7), and deletes
@@ -24,8 +24,8 @@ The `ops` service, on by default, dumps the whole database every day into the `b
 covers a lost or corrupted database, not a lost host. List and copy them:
 
 ```sh
-docker compose exec ops ls /var/lib/civyk-recall/backups
-docker compose cp ops:/var/lib/civyk-recall/backups/<file> .
+docker compose exec jobs ls /var/lib/civyk-recall/backups
+docker compose cp jobs:/var/lib/civyk-recall/backups/<file> .
 ```
 
 Run the copy from another machine that holds the same compose folder, with
@@ -52,12 +52,12 @@ Restore runs in one transaction: it either completes or changes nothing.
 ```sh
 # copy the dump in, stop every service that uses the database, restore, start them again
 docker compose cp ./civyk-recall.dump server:/var/lib/civyk-recall/backups/civyk-recall.dump
-docker compose stop server jobs ops          # and worker, when that profile runs
+docker compose stop server jobs              # and worker, when that profile runs
 docker compose run --rm server restore --in /var/lib/civyk-recall/backups/civyk-recall.dump --clean
-docker compose start server jobs ops         # and worker
+docker compose start server jobs             # and worker
 ```
 
-- Stop `jobs`, `ops` and `worker` as well as `server`: each holds database connections, and
+- Stop `jobs` and `worker` as well as `server`: each holds database connections, and
   `--clean` drops and recreates the tables they use.
 - `--clean` drops only the objects the dump holds, so it restores a dump of the same schema.
   Without `--clean` the target database must be empty.

@@ -6,8 +6,8 @@
 | [How it works](how-it-works.md) | Containers, banks and read sets, where data lives, search channels, write defense, the code index, how agents connect |
 | [Cross-agent coordination](coordination.md) | What coordination gives agents, the two steps to turn it on, wiring the agents, limits, and a walkthrough |
 | [Commands](commands.md) | `civyk-recall` (including `coord`, `hook coord` and `rule-check`), `civyk-recall-daemon`, `civyk-recall-server` and `civyk-recall-models` |
-| [MCP tools](mcp-tools.md) | The `civyk-recall` MCP server: memory tools, `code_*` tools, arguments, protocol versions |
-| [Configuration](configuration.md) | Every setting of the server, the jobs and ops services and the client |
+| [MCP tools](mcp-tools.md) | The unified 12-tool `civyk-recall` MCP server (`<= 2,500` tokens): memory tools, `code_*` tools, arguments, protocol versions |
+| [Configuration](configuration.md) | Every setting of the server, `jobs` and `worker` services, and the client |
 | [Operations](operations.md) | Health, metrics, logs, hardening, upgrade, rollback and the incident runbook |
 | [Backup and restore](backup-restore.md) | Scheduled and manual backups, restore, rebuild from git, key rotation |
 | [Security](security.md) | Keys and roles, what leaves your machine, paid calls, verification, reporting a vulnerability |

@@ -74,14 +74,12 @@ approves.
 | Memory writes (notes, loops, supersedes) | your server | when the machine is signed in and `RECALL_FORWARD` is not `off` |
 | The extracted structure of committed trees (files, symbols, edges) | your server's code bank | while `RECALL_UPLOAD` is on (the default) |
 | Working-tree content | your server | only when `RECALL_UPLOAD_WORKTREE=on` and the bank's code policy allows it |
-| Finished agent sessions (Claude Code) | your server, private to you | when the session-history hooks are wired (`init --agent claude`) and `RECALL_SESSION_HISTORY` is on |
-| Coordination calls: session presence (provider, model, machine, repository, branch, worktree path, task), leases, intents, messages and conflicts | your server | only while the server has `RECALL_COORDINATION_ENABLED=true` **and** the machine's owner has run `civyk-recall coord enforce on`; the `coord` command and tool need only the server setting |
-| Usage numbers from agent transcripts (tokens per model, times, the repository; no text) | your server, for your user | while `RECALL_SESSION_USAGE` is on (the default) |
+| Finished agent sessions (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf) | your server, private to you | when configured via `setup`/`init` and `RECALL_SESSION_HISTORY` is on |
+| Coordination calls: session presence (provider, model, machine, repository, branch, worktree path, task), leases, intents, messages and conflicts | your server | only while the server has `RECALL_COORDINATION_ENABLED=true` **and** the machine's owner has run `civyk-recall coord enforce on`; `civyk-recall coord` CLI calls need only the server setting |
+| CLI tool usage analytics (`civyk-recall tools stats`, web UI `/usage` over loopback) | **never leaves your machine** (90-day local store) | always host-local; zero rows sync to Postgres |
 | Text sent to a model provider | the provider you configured | only for the optional model passes in the `worker` profile, by each role's send policy, and for paid providers only with the paid switch on |
 
-The server, its database and its backups are yours; civyk-recall sends no telemetry. Besides your
-git remotes and the providers you configure, the server reaches the internet only to download the
-local embedding model from Hugging Face, when you set `RECALL_MODEL_DOWNLOAD=true`.
+The server, its database and its backups are yours; civyk-recall sends no telemetry. Published Compose images pre-seed the local `all-MiniLM-L6-v2` ONNX weights offline; besides your git remotes and any model providers you configure, the server reaches Hugging Face only if you run a non-preseeded build with `RECALL_MODEL_DOWNLOAD=true`.
 
 ## Paid calls
 
@@ -94,9 +92,9 @@ searching memory make no remote model call.
 - The server publishes `127.0.0.1:7878` only by default. Expose it through a TLS proxy; see
   [Installation](install.md#reach-the-server-from-other-machines).
 - Postgres sits on an internal Docker network with no route out, and publishes no port.
-- The server, `jobs`, `worker` and `ops` run as a non-root user with a read-only root filesystem,
+- The `server`, `jobs` and `worker` containers run as a non-root user with a read-only root filesystem,
   no capabilities and `no-new-privileges`, with memory, CPU and process limits.
-- The `jobs`, `worker` and `ops` services do not receive the key pepper or the webhook secret.
+- The `jobs` and `worker` services do not receive the key pepper or the webhook secret.
 - Provider sign-ins live on the `providers` volume, which only the worker mounts and no backup
   includes. Provider keys reach the worker sealed, never through `.env`.
 - The governed banks' deploy key lives in a read-only volume; host keys are checked strictly.

@@ -9,7 +9,7 @@ in [Configuration](configuration.md); running the server day to day is in
 
 | Where | Needs |
 | --- | --- |
-| Server host | Docker with Compose 2.24 or later. The default container memory limits add up to 6.5 GB (Postgres, server and `jobs` 2 GB each, `ops` 512 MB), plus 4 GB for the optional `worker`; lower them with the `RECALL_*_MEMORY` settings |
+| Server host | Docker with Compose 2.24 or later. The default container memory limits add up to 6 GB (`postgres`, `server`, and `jobs` 2 GB each), plus 4 GB for the optional `worker`; lower them with the `RECALL_*_MEMORY` settings |
 | Developer machine | Windows x64; git; the coding agents you want to connect |
 
 ## 1. Start the server
@@ -42,13 +42,13 @@ in [Configuration](configuration.md); running the server day to day is in
    curl http://127.0.0.1:7878/readyz      # status "ready"
    ```
 
-   The server starts once Postgres is healthy and applies the database migrations. `jobs` and
-   `ops` start once the server is healthy.
-5. Optional: let `jobs` download the local embedding model (about 91 MB, checked by size and
-   SHA-256): add `RECALL_MODEL_DOWNLOAD=true` to `.env` and run `docker compose up -d` again. That
-   enables semantic code search (`code_search` `semantic`, `code_symbol` `similar`) and computes
-   record embeddings; add `RECALL_MEMORY_AUTO_EMBED=true` as well if you want memory searches to
-   auto-embed omitted-channel queries on the server. Without the model, search stays lexical.
+   The server starts once Postgres is healthy and applies the database migrations. `jobs`
+   starts once the server is healthy and runs background work plus the ops schedule.
+5. Local semantic ONNX embeddings (`all-MiniLM-L6-v2`, ~91 MB SHA-256 verified) are already pre-seeded
+   offline inside the published Compose images (`RECALL_MODEL_DOWNLOAD=false`), so semantic code search
+   and explicit `channels=["semantic"]` memory queries work out of the box. Set
+   `RECALL_MEMORY_AUTO_EMBED=true` if you also want omitted-channel memory `search` queries embedded
+   automatically (or `RECALL_MODEL_DOWNLOAD=true` on non-preseeded builds).
 6. Issue the first admin key. It is printed once, alone on standard output:
 
    ```sh
@@ -152,19 +152,23 @@ civyk-recall agent whoami --server-check
 From your project folder:
 
 ```powershell
+civyk-recall setup                                          # discovers installed agents, wires unified MCP (--rollback supported)
 civyk-recall init --list                                    # the supported agents and their files
-civyk-recall init --agent claude --plan --diff              # what it would write, and its sha256
+civyk-recall init --agent claude --plan --diff              # what hooks/instructions it would write, and its sha256
 civyk-recall init --agent claude --apply --approved-hash <sha256>
 ```
 
-- `init` writes one MCP entry, `civyk-recall`. By default it runs the stdio shim, which uses this
-  machine's saved sign-in, so no key is written into any file. It lists the memory tools, the
-  `coord` tool, the memory verbs and the `code_*` tools.
+- `setup` and `init` configure the `civyk-recall` MCP entry. By default it runs the stdio shim
+  (`brain mcp`), which uses this machine's saved sign-in so no key is written into any file, exposing
+  the unified 12-tool catalog (`<= 2,500` tokens across memory, continuity, and `code_*`).
 - `--http` writes the server's HTTP endpoint (`<server>/mcp`) instead, with the key read from the
   `RECALL_API_KEY` environment variable, which the agent's environment must then hold.
 - `--all` configures every supported agent; `--agent` is repeatable.
-- `init` wires session-history hooks for Claude Code and Antigravity only. Codex, Cursor and other
-  MCP clients get the memory and code tools but no hooks from `init` for session history.
+- `sessions` indexes session history across **6 providers** (Claude Code, Codex CLI, Antigravity,
+  Gemini CLI, Cursor, Windsurf). `civyk-recall tools stats` (and web UI `/usage`) keeps CLI usage
+  analytics strictly host-local over a 90-day rolling window.
+- `brain skills sync` keeps `SKILL.md` skills synchronized across Claude Code, Codex CLI, Gemini CLI,
+  Antigravity, and Cursor.
 - For Claude Code, `init` also adds session-history hooks to the project's
   `.claude/settings.local.json` (leave them out with `--no-session-history`). Add that file to
   `.gitignore` if git does not ignore it.
@@ -196,7 +200,7 @@ civyk-recall note "First note: the server runs on port 7878 in Docker"
 civyk-recall find "port"
 ```
 
-or ask the agent to call `brain_note` and then `brain_find`. On a fresh server the shared banks are
+or ask the agent to call `brain_note` and then `search`. On a fresh server the shared banks are
 stored in its database:
 
 | Where the note is written from | Bank |
@@ -222,7 +226,7 @@ civyk-recall agent status
 
 The daemon indexes the repository, uploads the extracted structure of committed trees, and keeps
 a reverse channel to the server open so that agents on any machine can ask code questions about
-your checkout. The Repositories screen (`/code`) of the web UI lists the indexed repositories.
+your checkout. The **Code** hub (`/code`) of the web UI lists the indexed repositories.
 
 ## Reach the server from other machines
 

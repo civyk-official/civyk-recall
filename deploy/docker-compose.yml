@@ -118,10 +118,10 @@ services:
     stop_grace_period: 30s
     restart: unless-stopped
 
-  # Jobs (default): every job kind but the provider kinds, from the server image, with no provider
-  # command line: embedding, scheduled mirror pulls, the drift run and retention. The provider
-  # kinds (the model passes, clustering and the CLI sign-in) wait for the `worker` profile, which
-  # claims only those, so no kind or schedule runs twice.
+  # Jobs (default): every non-provider job kind plus the ops schedule (/readyz availability probe,
+  # /metrics snapshots, and scheduled pg_dump backups with retention), from the server image with no
+  # provider command line. The provider kinds (model passes, clustering, sleep_synthesis, and CLI
+  # sign-in) wait for the `worker` profile, which claims only those, so no kind runs twice.
   jobs:
     image: ${RECALL_IMAGE:-ghcr.io/civyk-official/civyk-recall-server:${RECALL_TAG:?set RECALL_TAG in .env}}
     command: ["worker", "--no-providers", "--metrics-bind", "127.0.0.1:7880"]
@@ -131,7 +131,7 @@ services:
     environment:
       RECALL_MODE: server
       # It verifies no API key and serves no webhook: the pepper and the webhook secret in `.env`
-      # stay out of this process and its children (git, ssh).
+      # stay out of this process and its children (git, ssh, pg_dump).
       RECALL_KEY_PEPPER: ""
       RECALL_KEY_PEPPER_FILE: ""
       RECALL_MIRROR_WEBHOOK_SECRET: ""
@@ -141,12 +141,17 @@ services:
       # Mirror pulls fetch with the same key as the server's pushes.
       RECALL_MIRROR_SSH_KEY: /var/lib/civyk-recall/mirror-credentials/deploy_key
       RECALL_MIRROR_KNOWN_HOSTS: /var/lib/civyk-recall/mirror-credentials/known_hosts
+      # Ops schedule (readiness probe, /metrics snapshots, and scheduled backups).
+      RECALL_PROBE_URL: http://server:7878/readyz
+      RECALL_METRICS_URL: http://server:7878/metrics
+      RECALL_BACKUP_DIR: /var/lib/civyk-recall/backups
     depends_on:
       server:
         # The server migrates the schema; the jobs service never does.
         condition: service_healthy
     volumes:
       - data:/var/lib/civyk-recall/data
+      - backups:/var/lib/civyk-recall/backups
       - mirror-credentials:/var/lib/civyk-recall/mirror-credentials:ro
     healthcheck:
       test: ["CMD", "civyk-recall-server", "healthcheck", "--url", "http://127.0.0.1:7880/healthz"]
@@ -219,54 +224,6 @@ services:
     mem_limit: ${RECALL_WORKER_MEMORY:-4g}
     cpus: ${RECALL_WORKER_CPUS:-2}
     stop_grace_period: 30s
-    restart: unless-stopped
-
-  # Ops schedule: the /readyz availability probe, the /metrics snapshots and scheduled backups
-  # with retention, run by `worker --ops-only` (no job loops, providers or models) from the server
-  # image, which has pg_dump. Settings in .env: RECALL_PROBE_SECS, RECALL_METRICS_SECS,
-  # RECALL_METRICS_RETENTION_DAYS, RECALL_BACKUP_EVERY_SECS, RECALL_BACKUP_KEEP,
-  # RECALL_BACKUP_MAX_AGE_DAYS, RECALL_BACKUP_RUNS_RETENTION_DAYS (docs/backup-restore.md).
-  ops:
-    image: ${RECALL_IMAGE:-ghcr.io/civyk-official/civyk-recall-server:${RECALL_TAG:?set RECALL_TAG in .env}}
-    command: ["worker", "--ops-only", "--metrics-bind", "127.0.0.1:7879"]
-    env_file:
-      - path: ${RECALL_ENV_FILE:-.env}
-        required: true
-    environment:
-      RECALL_MODE: server
-      # It verifies no API key and serves no webhook: the pepper and the webhook secret in `.env`
-      # stay out of this process and its children (pg_dump).
-      RECALL_KEY_PEPPER: ""
-      RECALL_KEY_PEPPER_FILE: ""
-      RECALL_MIRROR_WEBHOOK_SECRET: ""
-      RECALL_MIRROR_WEBHOOK_SECRET_FILE: ""
-      RECALL_DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@${RECALL_DB_HOST:-postgres}:5432/recall
-      RECALL_PROBE_URL: http://server:7878/readyz
-      RECALL_METRICS_URL: http://server:7878/metrics
-      RECALL_BACKUP_DIR: /var/lib/civyk-recall/backups
-    depends_on:
-      server:
-        # The server migrates the schema the samples and runs are written to.
-        condition: service_healthy
-    volumes:
-      - backups:/var/lib/civyk-recall/backups
-    healthcheck:
-      test: ["CMD", "civyk-recall-server", "healthcheck", "--url", "http://127.0.0.1:7879/healthz"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    # `default` reaches the server's /readyz the way clients do; `backend` reaches Postgres.
-    networks: [default, backend]
-    read_only: true
-    tmpfs:
-      - /tmp
-    cap_drop: ["ALL"]
-    security_opt: ["no-new-privileges:true"]
-    init: true
-    pids_limit: 64
-    mem_limit: ${RECALL_OPS_MEMORY:-512m}
-    cpus: ${RECALL_OPS_CPUS:-1}
     restart: unless-stopped
 
 networks:

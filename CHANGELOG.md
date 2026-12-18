@@ -7,37 +7,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- **12-tool unified MCP surface (`<= 2,500` tokens).** Consolidated `brain_start`, `brain_note`, `brain_loop`, `search` (failure-fix lookup, hybrid search, and `explain`), `show`, `sessions`, `profile`, and 5 `code_*` tools with trigger-first tool descriptions and optional cross-provider `coord` tools.
+- **Autopilot Sleep consolidation (`brain sleep`) & 30-day Undo.** 7-stage deterministic memory consolidation engine with Quotient-DAG M:N atomic merge/supersession, `RuleSafetyGate`, Inbox Sleep digests, and one-click 30-day Undo.
+- **DB-first bank write path & `<250`-token Hot Handoffs.** Single transactional database write path for project and `global` banks, durable outbox mirroring for git-governed banks, offline spooling, and compact `brain handoff` packets across **6 coding providers** (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf).
+- **Streamlined 5-hub Solo UI & HttpOnly cookie + CSRF auth.** Redesigned web console (`Inbox`, `Records`, `Sessions`, `Code`, `Usage` + 15 collapsible Advanced routes), Quick Capture drawer, command palette (`Ctrl+K`), multi-tab CSRF, and strictly host-local 90-day `/usage` analytics.
+- **Pre-seeded offline ONNX embeddings & single-stage Dockerfile.** Published Compose images bundle SHA-256 `all-MiniLM-L6-v2` weights offline (`RECALL_MODEL_DOWNLOAD=false`), split worker execution (`ProviderFree` vs `Synthesis` `--profile worker`), and add tmpfs gate template acceleration.
+- **v0.4 16-chapter `2560x1440` YouTube course & Hero Launch Video.** Published the 72s OpenMotion Hero overview (`https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI`) and 16 captioned chapters (`PLUdiy-8EikPI`).
+
+### Upgrade notes
+
+- Take a backup (`pg_dump`) first and raise `RECALL_POSTGRES_MEMORY` if running larger multi-bank indexes (compose defaults updated cleanly; migrations 0097–0099 run on startup).
+
 ## [0.3.2] - 2026-12-15
 
 ### Added
 
-- **Semantic code search & opt-in memory query embedding.** When `RECALL_MODEL_DOWNLOAD=true`, the
-  `code_embed` background job (every `RECALL_CODE_EMBED_EVERY_SECS`, default 600 s) computes local
-  `all-MiniLM-L6-v2` embeddings for uploaded code symbols in PostgreSQL (`code_symbol_vectors`,
-  migration 0095), enabling `code_search` (`action="semantic"`) and `code_symbol`
-  (`action="similar"`). Setting `RECALL_MEMORY_AUTO_EMBED=true` also embeds omitted-channel memory
-  search queries on the server.
-- **Synthesized `code_wiki` answers (`wiki_ask`).** Asking `code_wiki` with `mode="answer"` or
-  `mode="deep"` routes through the `wiki_ask` worker role when `--profile worker` has an active
-  provider, returning citation-verified answers and falling back cleanly to cited `rag` retrieval
-  with a `wiki_llm` degraded note otherwise.
-- **Antigravity & Cursor skill sync + database-backed MCP skills.** `brain skills sync` now supports
-  `--target antigravity` (`~/.gemini/config/skills`, `~/.gemini/antigravity/skills`, `~/.agents/skills`)
-  and `--target cursor` (`~/.cursor/skills`), and `/mcp` (`skills/list`, `skills/get`, `skill://`)
-  serves skills stored in the database (`GET/PUT/DELETE /v1/tenants/{tenant}/skills`, migration 0096)
-  so fresh database-first installs have an active skill catalog alongside git-mirrored `global` banks.
-- **Codex session capture & query alias.** `civyk-recall init` wires Codex session capture hooks,
-  and `brain_find` accepts a `query` parameter alias alongside `question`.
-- **PostgreSQL compose tuning variables.** Added `RECALL_POSTGRES_SHM_SIZE` (default `512m`),
-  `RECALL_POSTGRES_SHARED_BUFFERS` (default `512MB`), and `RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE`
-  (default `1536MB`) in `deploy/docker-compose.yml` to prevent shared-memory exhaustion on parallel
-  queries and scale Postgres tuning cleanly with `RECALL_POSTGRES_MEMORY`.
+- **Semantic code search & opt-in memory query embedding.** When enabled, the `code_embed` background job (every `RECALL_CODE_EMBED_EVERY_SECS`, default 600 s) computes local `all-MiniLM-L6-v2` embeddings for uploaded code symbols in PostgreSQL (`code_symbol_vectors`, migration 0095), enabling `code_search` (`action="semantic"`) and `code_symbol` (`action="similar"`). Setting `RECALL_MEMORY_AUTO_EMBED=true` also embeds omitted-channel memory search queries on the server.
+- **Synthesized `code_wiki` answers (`wiki_ask`).** Asking `code_wiki` with `mode="answer"` or `mode="deep"` routes through the `wiki_ask` worker role when `--profile worker` has an active provider, returning citation-verified answers and falling back cleanly to cited `rag` retrieval with a `wiki_llm` degraded note otherwise.
+- **Antigravity & Cursor skill sync + database-backed MCP skills.** `brain skills sync` supports `--target antigravity` and `--target cursor`, and `/mcp` serves skills stored in the database (`GET/PUT/DELETE /v1/tenants/{tenant}/skills`, migration 0096) alongside git-mirrored `global` banks.
+- **Codex session capture & query alias.** `civyk-recall init` wires Codex session capture hooks, and `search` accepts query aliases cleanly.
+- **PostgreSQL compose tuning variables.** Added `RECALL_POSTGRES_SHARED_BUFFERS` (default `512MB`) and `RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE` (default `1536MB`) in `deploy/docker-compose.yml`.
 
 ### Changed
 
-- **Automatic learned-facts mining.** `RECALL_LEARNED_FACTS_EVERY_SECS` now defaults to `3600`
-  (hourly) instead of `0` (off), mining failure-then-fix pairs from session history into `known_fix`
-  without remote LLM calls.
+- **Automatic learned-facts mining.** `RECALL_LEARNED_FACTS_EVERY_SECS` defaults to `3600` (hourly), mining failure-then-fix pairs from session history without remote LLM calls.
 
 ### Upgrade notes
 
