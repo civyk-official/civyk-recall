@@ -166,8 +166,8 @@ Published Compose images pre-seed the SHA-256-verified `all-MiniLM-L6-v2` (~91 M
 
 | Parameter | Type | Default | Actions | Meaning |
 | --- | --- | --- | --- | --- |
-| `action` | string | required | all | `task` (ranked context pack), `delta` (branch/working-tree diff + callers), `docs` (repo Markdown/config excerpts), `trace` (map stack trace to symbols), `architecture` (`components` / `dependencies` / `endpoints`), `wiki` (committed `memory/deep-wiki/` citations) |
-| `task`, `trace`, `query`, `component`, `include`, `include_snippets`, `include_call_graph`, `include_callers`, `base_branch`, `target_branch`, `branch`, `token_budget`, `top_k` | optional controls | defaults vary | action-specific | Configures the token budget and scope of each context action |
+| `action` | string | required | all | `task` (ranked context pack), `delta` (branch/working-tree diff + callers), `docs` (repo Markdown/config excerpts), `trace` (map stack trace to symbols), `architecture` (`components` / `dependencies` / `endpoints`), `wiki` (native wiki `plan`, `page_context`, `save_page`, `generate`, and uploaded/committed `deep-wiki` retrieval) |
+| `task`, `trace`, `query`, `component`, `include`, `include_snippets`, `include_call_graph`, `include_callers`, `base_branch`, `target_branch`, `branch`, `token_budget`, `top_k` | optional controls | defaults vary | action-specific | Configures the token budget, native wiki generation (`subaction` / `pages` / `markdown`), and scope of each context action |
 
 ### `code_status`
 

@@ -43,6 +43,7 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_MIRROR_WEBHOOK_SECRET` (or `_FILE`) | unset | text | HMAC secret of the push webhook `POST /v1/tenants/{tenant}/mirror/webhook`; unset turns the webhook off |
 | `RECALL_MODEL_DOWNLOAD` | `false` | `true`, `false` | Download the local `all-MiniLM-L6-v2` ONNX model if missing (`deploy/compose.yaml` images already pre-seed it offline) |
 | `RECALL_MEMORY_AUTO_EMBED` | `false` | `true`, `false`, `1`, `0` | Auto-embed memory `search` queries on the server when `channels` is omitted (off keeps omitted-channel recall exact + lexical; explicit `channels=["semantic"]` embeds whenever the model is present) |
+| `RECALL_SEED_DEFAULT_RULES` | `true` | `true`, `false`, `1`, `0` | Seed [generic starter rules](default-rules/README.md) (`global/rules/core`, `conduct_md`, and 5 topic cards) when provisioning a fresh `database_first` tenant's `global` bank on first use. Set `false` to keep `global` empty; existing and governed brains are never touched |
 | `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination: the `/coord` routes and UI panels. Off by default; turning it on is the first of [two steps](coordination.md#turn-it-on-two-steps). Any other value stops the server at start |
 | `RUST_LOG` | `info` | tracing filter | Log filter; logs go to standard error |
 

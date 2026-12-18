@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-18
+
+### Added
+
+- **Default generic starter rules on fresh installs.** Fresh `database_first` tenants automatically seed generic starter rules (`core` `[C1]`–`[C8]`, `_conduct-digest` routing map, and 5 topic cards: `recall-workflow`, `engineering-principles`, `sdlc`, `security-and-nfr`, `rule-governance`) in `global`, injected into `/start` packets. Set `RECALL_SEED_DEFAULT_RULES=false` to keep fresh `global` banks empty; existing and git-governed brains remain untouched (`docs/default-rules/`).
+- **Native wiki generation in MCP & CLI.** Added native `plan`, `page_context`, `save_page`, and `generate` wiki workflows across `code_context` (`action="wiki"`) and `civyk-recall code wiki` for deep repository wiki generation, linting, and database upload.
+
+### Changed
+
+- **Zero-warning builds & Web UI bundle splitting.** Resolved Rust/clippy warnings, upgraded `jsdom` to `27.4.0` (removing npm deprecation warnings), and added Vite vendor chunking + lazy route loading so every build completes cleanly with 0 warnings.
+
 ## [0.4.0] - 2026-12-18
 
 ### Added
