@@ -9,9 +9,11 @@
 
 [Why it exists](#the-problem) · [Capabilities](#what-runs-on-one-server) · [Quick start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#benchmarks) · [Docs](#documentation) · [Tutorials](#video-tutorials) · [Licence](#licence)
 
-![Cross-vendor coordination demo: Codex CLI takes a lease on src/**, Claude Code's edit is refused before it happens, and the active lease shows in the web UI](docs/assets/coord-demo.gif)
+[![Video: Watch 72s Overview](https://img.shields.io/badge/Video-72s_Overview_(1440p)-ff0000.svg)](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI)
 
-*Live run on Windows: Codex CLI leases `src/**`, Claude Code's edit on `src/cart.py` is refused before it happens by the `PreToolUse` hook, and the active lease appears in the web UI.*
+![civyk-recall v0.4 showcase: 12-tool unified MCP, database-first banks, local tree-sitter + ONNX code index, multi-provider skill sync, 5-hub Solo UI, and cross-vendor coordination](docs/assets/recall-v04-showcase.gif)
+
+*Watch the [72-second `2560x1440` Hero Launch Video](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI) or follow the [16-chapter v0.4 YouTube course](#video-tutorials) (with English captions).*
 
 ______________________________________________________________________
 
@@ -251,47 +253,43 @@ ______________________________________________________________________
 
 ## Video tutorials
 
-A 22-chapter course teaches civyk-recall from first sign-in to running and backing up the server: **[Watch the full playlist on YouTube](https://www.youtube.com/playlist?list=PLUdiy-8EikPI)**.
+Watch the [72-second `2560x1440` Hero Launch Video](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI) plus a 16-chapter `2560x1440` course across Solo workflow (`S1`–`S10`), Operator & platform (`O1`–`O5`), and Capstone (`C1`), all public with English captions: **[Watch the full playlist on YouTube](https://www.youtube.com/playlist?list=PLUdiy-8EikPI)**.
 
 <details>
-<summary>All 22 chapters (about 2 h 30 min)</summary>
+<summary>All 16 chapters + 72s overview (playlist `PLUdiy-8EikPI`)</summary>
 
-### Part 1: Using civyk-recall with your agents
+- **Overview (72s):** [Shared Memory, Rust AST Code Index & Cross-Provider Coordination](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI)
 
-| # | Chapter |
-| --- | --- |
-| 1 | [The app and the words it uses](https://www.youtube.com/watch?v=rAIl5hk4I7Q) |
-| 2 | [Sign a machine in and wire your agents](https://www.youtube.com/watch?v=kDx0hcNzio0) |
-| 3 | [First success: the start packet and a record](https://www.youtube.com/watch?v=ipQb999n2mg) |
-| 4 | [Writing memory](https://www.youtube.com/watch?v=O6uHW0yFzuk) |
-| 5 | [When the server is away: forwarding and the offline spool](https://www.youtube.com/watch?v=H2qnKkZwuEE) |
-| 6 | [Loops: keeping unfinished work in view](https://www.youtube.com/watch?v=Jc7GzistwQo) |
-| 7 | [Triage and decide: the Inbox and Review](https://www.youtube.com/watch?v=e8allVoGAkE) |
-| 8 | [Banks and read sets](https://www.youtube.com/watch?v=y9IFNi63Dw4) |
-| 9 | [Find and recall](https://www.youtube.com/watch?v=UhymV4FIrLI) |
-| 10 | [Caring for memory quality: the Memory map](https://www.youtube.com/watch?v=_8frbiHu4-I) |
-| 11 | [Your profile](https://www.youtube.com/watch?v=fe51jDjSKVc) |
-| 12 | [Sharing and Session history](https://www.youtube.com/watch?v=N2sHFrs3bAA) |
-| 13 | [Code intelligence: the daemon, the code tools and Code](https://www.youtube.com/watch?v=FO-xtVwzyBU) |
-| 14 | [Keeping a brain checkout healthy](https://www.youtube.com/watch?v=hYr5iF2EaU8) |
+### Part 1: Solo workflow (`S1`–`S10`)
 
-### Part 2: Running the server
+| # | Code | Chapter |
+| --- | --- | --- |
+| 1 | `S1` | [The solo shell and signing in](https://youtu.be/a10-vYjMYv0?list=PLUdiy-8EikPI) |
+| 2 | `S2` | [Wiring agents and the 12 Recall tools](https://youtu.be/WZEc57RpkfM?list=PLUdiy-8EikPI) |
+| 3 | `S3` | [First success: `brain start` and a task packet](https://youtu.be/A5zmC7UjMdo?list=PLUdiy-8EikPI) |
+| 4 | `S4` | [Writing memory, outcomes, and the offline spool](https://youtu.be/FXr49syP3gs?list=PLUdiy-8EikPI) |
+| 5 | `S5` | [Loops, sleep, and agent handoff](https://youtu.be/r5GyGnUIAiE?list=PLUdiy-8EikPI) |
+| 6 | `S6` | [Inbox triage and governed decisions](https://youtu.be/iTRi_HKK8-c?list=PLUdiy-8EikPI) |
+| 7 | `S7` | [Banks, read sets, and hybrid search](https://youtu.be/4JPTEH-3gL4?list=PLUdiy-8EikPI) |
+| 8 | `S8` | [Memory quality, profile, and session history](https://youtu.be/Ktt8FnV8kmw?list=PLUdiy-8EikPI) |
+| 9 | `S9` | [Code intelligence: native index, daemon, and wiki](https://youtu.be/V8ruhDGA2mQ?list=PLUdiy-8EikPI) |
+| 10 | `S10` | [Cross-provider agent coordination](https://youtu.be/zEqgSfKWoF4?list=PLUdiy-8EikPI) |
 
-| # | Chapter |
-| --- | --- |
-| 15 | [Deploying the server](https://www.youtube.com/watch?v=8gy4nALFRkM) |
-| 16 | [People and access: Users, Keys and Audit](https://www.youtube.com/watch?v=tGlHophxwQE) |
-| 17 | [Providers and model roles](https://www.youtube.com/watch?v=m75FNNpUJUI) |
-| 18 | [Analytics: spend, paid calls and evals](https://www.youtube.com/watch?v=0pzswPnfGCM) |
-| 19 | [System: health and jobs](https://www.youtube.com/watch?v=fZxVo_BomAw) |
-| 20 | [Mirrors and imports](https://www.youtube.com/watch?v=urBLjRuQs08) |
-| 21 | [Backups, upgrades and incidents](https://www.youtube.com/watch?v=AhYd2KSj37k) |
+### Part 2: Operator & platform (`O1`–`O5`)
 
-### Part 3: Mastery
+| # | Code | Chapter |
+| --- | --- | --- |
+| 11 | `O1` | [Deploying Recall and hardening cookie sessions](https://youtu.be/CKrRCLXCIOU?list=PLUdiy-8EikPI) |
+| 12 | `O2` | [People, API keys, and audit logs](https://youtu.be/IiHsOeQDKdY?list=PLUdiy-8EikPI) |
+| 13 | `O3` | [Providers, model roles, spend, and evals](https://youtu.be/OSR8xMMKZow?list=PLUdiy-8EikPI) |
+| 14 | `O4` | [System health, background jobs, and mirrors](https://youtu.be/Z7E07Ef8aLs?list=PLUdiy-8EikPI) |
+| 15 | `O5` | [Backups, upgrades, and incident recovery](https://youtu.be/hvXHZukUsd8?list=PLUdiy-8EikPI) |
 
-| # | Chapter |
-| --- | --- |
-| 22 | [Putting it together: one task end to end](https://www.youtube.com/watch?v=VSrMIxftHzY) |
+### Part 3: Capstone (`C1`)
+
+| # | Code | Chapter |
+| --- | --- | --- |
+| 16 | `C1` | [Putting it all together: solo to operator end to end](https://youtu.be/xen4JQLEMx0?list=PLUdiy-8EikPI) |
 
 </details>
 

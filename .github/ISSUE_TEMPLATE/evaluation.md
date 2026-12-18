@@ -12,12 +12,12 @@ Do not paste keys, session tokens, .env contents or admin.key. Replace host, mac
 ## Version and licence use
 
 - civyk-recall version (output of `civyk-recall --version`):
-- Image tag (`RECALL_TAG`, for example `v0.3.1`):
+- Image tag (`RECALL_TAG`, for example `v0.4.0`):
 - Use: personal / commercial evaluation (commercial use needs a licence; see the Licence section of the README)
 
 ## Setup time
 
-- Total minutes from start to a first successful `brain_find` or search:
+- Total minutes from start to a first successful `search` or `brain start`:
 - Minutes per part (server, Windows client, sign-in, agent wiring):
 - If you tried coordination: minutes from turning it on to two agents listed by `civyk-recall coord sessions`:
 - Where did you wait (image pull, migrations, downloads)?
