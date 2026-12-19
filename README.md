@@ -43,14 +43,14 @@ Imagine you’re fixing a bug that causes a payment to be retried twice.
 | Skill sync | Claude Code, Codex CLI, Antigravity, Gemini CLI and Cursor |
 | Live messaging and edit coordination (opt-in) | Claude Code, Codex CLI and Antigravity |
 
-[Setup](docs/commands.md#civyk-recall-init) can configure more than 20 clients. The table shows which integrations support each workflow.
+[Setup](docs/commands.md#civyk-recall-setup) and [init](docs/commands.md#civyk-recall-init) can configure more than 20 clients. The table shows which integrations support each workflow.
 
 ## What runs on one server
 
-- **Shared memory.** Recall stores decisions, known fixes and open tasks in PostgreSQL with pgvector. Project and global memory work immediately. Teams can mirror governed records to Git. A [Hot Handoff](docs/commands.md#brain-handoff) uses fewer than 250 tokens. Optional automatic consolidation includes 30-day undo.
+- **Shared memory.** Recall stores decisions, known fixes and open tasks in PostgreSQL with pgvector. Project and global memory work immediately. Fresh installs include [starter global rules](docs/default-rules/README.md) out of the box (`RECALL_SEED_DEFAULT_RULES=false` to start empty). Teams can mirror governed records to Git. A [Hot Handoff](docs/commands.md#brain-handoff) uses fewer than 250 tokens. Optional automatic consolidation includes 30-day undo.
 - **Code search and documentation.** A Windows daemon uses Tree-sitter to index [11 programming languages](docs/how-it-works.md#the-code-index). The bundled ONNX model supports semantic search without an external embedding API. Uncommitted changes stay on your machine. The server can use uploaded indexes of committed code.
 - **Agent coordination.** Time-limited reservations cover files, branches, deployments and migrations. Review conflicts in the Inbox and active reservations in Health. Treat incoming peer messages as untrusted data.
-- **One interface for agents.** The [12 core MCP tools](docs/mcp-tools.md) use at most 2,500 tokens for their descriptions. Coordination tools are optional.
+- **One interface for agents.** The [12 core MCP tools](docs/mcp-tools.md) use at most 2,500 tokens for their descriptions. Coordination is opt-in and runs through agent hooks, the CLI, and `/coord` routes without adding MCP tool schemas.
 - **Web console.** Review decisions, browse sessions and explore code. The local usage view shows 90 days of CLI activity on the host machine.
 
 > [!IMPORTANT]
@@ -59,7 +59,7 @@ Imagine you’re fixing a bug that causes a payment to be retried twice.
 > - **Platform:** The server runs anywhere Docker with Compose 2.24+ does; the local CLI and code-index daemon run on **Windows x64 only**.
 > - **Licence:** Proprietary — free for personal, non-commercial use; commercial use needs a per-seat licence ([Licence](#licence)). **Not open source.**
 > - **Coordination opt-in & hook boundary:** Off by default (`RECALL_COORDINATION_ENABLED=true` + `civyk-recall coord enforce on`; Codex also requires trusting hooks with `/hooks`). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`), **not shell commands** (`>`, `sed -i`, `cp`); branch pushes, deploys, and migrations are enforced by `civyk-recall rule-check ask`.
-> - **Optional model worker & memory auto-embed:** Wiki synthesis, clustering, and provider-backed Sleep synthesis require `--profile worker` and a signed-in provider (paid calls disabled until opted in with caps). Published Compose images pre-seed `all-MiniLM-L6-v2` offline (`RECALL_MODEL_DOWNLOAD=false`), while `RECALL_MEMORY_AUTO_EMBED=false` keeps omitted-channel memory recall exact + lexical unless enabled.
+> - **Optional model worker & memory auto-embed:** Agents can plan, generate, and check repository wiki pages directly via MCP/CLI; automated background `wiki_refresh` synthesis, clustering, and provider-backed Sleep synthesis require `--profile worker` and a signed-in provider (paid calls disabled until opted in with caps). Published Compose images pre-seed `all-MiniLM-L6-v2` offline (`RECALL_MODEL_DOWNLOAD=false`), while `RECALL_MEMORY_AUTO_EMBED=false` keeps omitted-channel memory recall exact + lexical unless enabled.
 
 ______________________________________________________________________
 
