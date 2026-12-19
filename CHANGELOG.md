@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.2] - 2026-12-19
+
+### Fixed
+
+- **Docker Compose loopback HTTP browser-session sign-in (`403 browser_session_https_required`).** Fresh Docker Compose installs reached at `http://127.0.0.1:7878` without a TLS proxy route traffic through Docker's bridge NAT gateway (e.g. `172.18.0.1`), which previously failed the loopback peer check on sign-in. Added `RECALL_LOOPBACK_HTTP_PEERS` (empty by default for bare-metal runs; set to `172.16.0.0/12,192.168.0.0/16,10.0.0.0/8,fc00::/7` in the server container image, override with `none` to require direct loopback peers). Strict loopback `Host`/`Origin`, `Sec-Fetch-Site: same-origin`, no-proxy-header, and `https://` `RECALL_PUBLIC_URL` protections remain enforced.
+
 ## [0.4.1] - 2026-12-18
 
 ### Added

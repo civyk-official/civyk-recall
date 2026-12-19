@@ -38,6 +38,7 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_KEY_PEPPER_FILE` | unset | file path | File holding the pepper; wins over `RECALL_KEY_PEPPER` |
 | `RECALL_ALLOWED_ORIGINS` | none | comma-separated origins | Browser origins allowed to call `/mcp` |
 | `RECALL_TRUSTED_PROXIES` | none | addresses or networks | Reverse proxies whose `X-Forwarded-For` names the client. Never list an address untrusted clients connect from |
+| `RECALL_LOOPBACK_HTTP_PEERS` | `none` (private bridge CIDRs in Docker server image) | comma-separated addresses or networks, or `none` | Container or NAT bridge peers whose unproxied plain-HTTP requests may use loopback browser session cookies when `Host` and `Origin` are strict loopback (`127.0.0.1`, `[::1]`, or `localhost`). Set `none` to require direct loopback peers. Reverse-proxy headers, non-loopback `Host` values, and `https://` `RECALL_PUBLIC_URL` configurations remain strictly enforced |
 | `RECALL_PUBLIC_URL` | unset | `http(s)://` URL | The URL people open; the device login link is `<url>/device`. Set it behind any proxy |
 | `RECALL_MIGRATE_ON_START` | `true` | `true`, `false` | Apply pending migrations at start |
 | `RECALL_MIRROR_WEBHOOK_SECRET` (or `_FILE`) | unset | text | HMAC secret of the push webhook `POST /v1/tenants/{tenant}/mirror/webhook`; unset turns the webhook off |
