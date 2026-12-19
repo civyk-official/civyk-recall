@@ -13,6 +13,21 @@ summary: "End-to-end analysis, reuse first, single source of truth, modularity, 
 - Understand the real cause (for bugs) or requirement (for features), affected callers and consumers, edge and failure cases, configuration/UI/docs impact, and how you will verify the fix before writing code.
 - Rule out surface explanations by checking the actual implementation and logs; never rely on guesswork.
 
+### Solution Brief (Required Before Code Edits)
+
+Before editing source files (even after short replies like `"all"`, `"yes"`, or `"go ahead"`), write a concise 8-line Solution Brief:
+
+1. **Outcome:** What changes for users/operators and how success is measured.
+2. **Touches:** Exact modules, routes, configs, UI views, and docs affected.
+3. **Gaps/conflicts:** Compatibility, migrations, security boundaries, or budget limits checked.
+4. **Edge & failure cases:** Error paths, concurrency, offline/empty states, and rollback.
+5. **Reuse:** Existing helpers, abstractions, or patterns reused or extended.
+6. **Solution:** The minimal root-cause design in one shared place.
+7. **Tests:** Unit, integration, and live verification steps.
+8. **Deferred:** Related work intentionally left out of this change.
+
+When the Pre-Edit Design Gate hook is enabled (`civyk-recall rule-check design-gate on`), record this brief with `civyk-recall rule-check brief record` (or `--trivial "<reason>"` for a single-file typo/copy fix).
+
 ## Reuse First, Then Extend Cleanly
 
 - Search the codebase first with `code_search` / `code_symbol` (`engineering` reuse order):

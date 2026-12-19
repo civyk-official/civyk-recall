@@ -7,6 +7,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-19
+
+### Added
+
+- **4-layer Strategic Design Gate (`rule-check brief`).** Enforces structured pre-edit solution briefs across coding agents and updates the default starter rules (`docs/default-rules/core.md`, `docs/default-rules/engineering-principles.md`).
+- **Tenant-wide `GET /v1/tenants/{tenant}/records` (migration `0100`).** Adds tenant-wide paginated record listing with a composite `(tenant_id, updated_at)` index and browser-session CSRF allowlist support.
+- **Weekly commit-gated auto `wiki_refresh` (migration `0101`).** Automatically queues `wiki_refresh` weekly only when new commits land after `refreshed_commit_sha`, and adds **Run wiki refresh** buttons in the **Wiki** and **Code** screens.
+- **Code search mode selector & clickable next steps.** Adds a search mode picker (`symbols` / `semantic` / `code` / `definition`) and clickable next-step buttons in **Code**.
+- **Session-scoped in-memory SWR cache (`useResource`).** Adds a bounded 64-entry, 60s LRU cache scoped to `sessionEpoch` (cleared on sign-in, sign-out, or tenant switch) shared across **Graph**, **Clusters**, and **Density** lenses for instant tab switches with zero duplicate requests.
+
+### Changed
+
+- **Batched `/v1/tenants/{tenant}/graph/clusters` reads.** Replaced sequential per-bank queries and scans with batched metadata queries and a single scoped skeleton scan (building per-bank skeletons in `spawn_blocking` to preserve isolated counts), fixing `503 graph_timeout` on larger multi-bank tenants (~10× faster warm reads) and eliminating the 10-second stall on the **Density** lens.
+- **60s browser-session touch throttle & quieter `wiki_refresh`.** Reduces write churn on active browser sessions and suppresses no-op refresh noise.
+- **Release UI build embeds committed `/evals` benchmark runs.** Updated `scripts/release/build.sh` to mount the full repository root during the UI build.
+
+### Fixed
+
+- **UI flickering across Records, Review, and Memory Map.** Eliminated pulsing 6-row table skeletons on map lenses, preloaded the Graph renderer in parallel with `/graph`, kept constant container height during layout, and suppressed label churn until settle.
+- **Antigravity session title extraction.** Skips XML wrapper lines when deriving session titles, falling back to assistant prose or tool-run summaries.
+
+### Upgrade notes
+
+- Migrations `0100` (`records_tenant_updated_idx`) and `0101` (`wiki_uploads.refreshed_commit_sha`, `refreshed_at`) run automatically on startup.
+- Take a `pg_dump` backup before upgrading as standard practice.
+
 ## [0.4.2] - 2026-12-19
 
 ### Fixed
