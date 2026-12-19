@@ -5,9 +5,15 @@
 [![Images: GHCR](https://img.shields.io/badge/images-ghcr.io-blue.svg)](https://github.com/orgs/civyk-official/packages?repo_name=civyk-recall)
 [![Sigstore](https://img.shields.io/badge/Sigstore-signed-blue.svg)](https://sigstore.dev/)
 
-**Shared memory, local tree-sitter + ONNX code intelligence, 5-provider skill sync, and cross-vendor coordination for AI coding agents — on one server you run yourself.** Connect Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf, and 21+ agents over a **12-tool unified MCP server (`<= 2,500` tokens)** so they remember decisions with Hot Handoffs, query your codebase without sending working-tree files off your machine, and stop colliding on shared files and branches.
+**Start a task in one AI coding agent and resume it in another.**
 
-[Why it exists](#the-problem) · [Capabilities](#what-runs-on-one-server) · [Quick start](#quick-start) · [Architecture](#architecture) · [Benchmarks](#benchmarks) · [Docs](#documentation) · [Tutorials](#video-tutorials) · [Licence](#licence)
+Civyk Recall is a self-hosted, provider-agnostic memory and skills platform for AI coding agents. Start a fix in Claude Code, then open Codex and pick up from the last decision, the test that failed and the next step.
+
+With coordination enabled, agents working at the same time can message each other and reserve files. They can also search code by meaning and generate a repository wiki that explains how the pieces fit together.
+
+[Quick start](#quick-start) · [How it works](#how-it-works) · [Provider support](#provider-support) · [Architecture](#architecture) · [Benchmarks](#benchmarks) · [Docs](#documentation) · [Tutorials](#video-tutorials) · [Licence](#licence)
+
+Run the server with Docker Compose. The CLI and local indexer require **Windows x64**. Recall is proprietary. Personal, non-commercial use is free. Commercial use requires a [paid licence per seat](LICENSE).
 
 [![Video: Watch 72s Overview](https://img.shields.io/badge/Video-72s_Overview_(1440p)-ff0000.svg)](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI)
 
@@ -17,29 +23,35 @@
 
 ______________________________________________________________________
 
-## The problem
+<a id="the-problem"></a>
 
-Running AI coding agents across serious repositories hits four everyday walls:
+## How it works
 
-1. **Every new session starts from zero.** Architectural decisions, resolved bugs, and unfinished loops disappear when a tab closes, so agents repeat solved work or re-introduce old bugs.
-2. **Agents burn context re-grepping codebases.** Without a structural code map, each session reads files over and over just to trace symbols, callers, test targets, and change impact.
-3. **Knowledge stays trapped inside one vendor.** Rules, `SKILL.md` skills, and session transcripts stay isolated when you switch between coding assistants.
-4. **Parallel agents collide on the same repo.** Running Claude Code, Codex CLI, and Antigravity concurrently causes overwritten edits and conflicting branch pushes because vendor setups do not coordinate across provider lines.
+Imagine you’re fixing a bug that causes a payment to be retried twice.
 
-**civyk-recall** fixes all four from one self-hosted Docker Compose server (`PostgreSQL 16` with `pgvector`) connected via `civyk-recall setup` (`--rollback` receipts) and `civyk-recall init` (21+ agents wired cleanly + snippets for 6 more; see [the command reference](docs/commands.md#civyk-recall-init)).
+1. **Resume the investigation in another agent.** Save a short handoff in Claude Code with the suspected cause and the failing test. When you start Codex, it can retrieve that context and continue the investigation. Each provider keeps its own chat.
+2. **Reuse the same skills.** Write your review checklist once in a `SKILL.md` file. Sync it across tools so each agent checks the same retry and error-handling cases.
+3. **Coordinate parallel sessions.** Codex can ask Claude Code to update the tests while it changes the API. With [coordination enabled](docs/coordination.md), agents can send direct messages, broadcast updates and reserve files to reduce edit conflicts.
+4. **Search code by meaning.** Ask “Where do we retry failed payments?” Semantic search can find a function called `scheduleNextAttempt`. Follow its callers and find the tests that cover it.
+5. **Generate a repository wiki.** Use [MCP](docs/mcp-tools.md) or the [CLI](docs/commands.md) to generate and check pages explaining how the payment service, retry queue and tests fit together.
 
-______________________________________________________________________
+## Provider support
+
+| Capability | Supported tools |
+| --- | --- |
+| Session history | Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor and Windsurf |
+| Skill sync | Claude Code, Codex CLI, Antigravity, Gemini CLI and Cursor |
+| Live messaging and edit coordination (opt-in) | Claude Code, Codex CLI and Antigravity |
+
+[Setup](docs/commands.md#civyk-recall-init) can configure more than 20 clients. The table shows which integrations support each workflow.
 
 ## What runs on one server
 
-| Capability | What agents and teams get | Key architecture detail |
-| --- | --- | --- |
-| **Cross-vendor shared memory & continuity** | Shared database project (`project:<folder>`) and `global` banks, optional DB-first git-mirrored governed banks, open loops with owners/triggers, private `user:<handle>` profiles, `<250`-token **Hot Handoffs** (`brain handoff`), **6-provider session history** (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf), and opt-in **Autopilot Sleep consolidation** (`brain sleep`) with Inbox digests and 30-day Undo. | Zero-setup shared DB banks from the first `brain_note`; **91.0%** mean accuracy on 100 LongMemEval-S questions with **0 remote LLM calls on write** and credential/injection write guards. |
-| **Local tree-sitter + ONNX code index** | Five focused MCP tools (`code_search`, `code_symbol`, `code_tests`, `code_context`, `code_status`, backed by 14 local code actions in `civyk-recall query`) parsing working trees locally across **11 programming languages** + JSON, YAML, TOML, XML, and Markdown ([table](docs/how-it-works.md#the-code-index)). | Dirty working trees **stay on your machine** (reverse WebSocket routing with committed-upload fallback). Compose images pre-seed SHA-256 `all-MiniLM-L6-v2` ONNX weights offline for semantic code search & similar symbols (`RECALL_MODEL_DOWNLOAD=false`). |
-| **Cross-vendor coordination** | Live session presence across **Claude Code, Codex CLI, and Antigravity**; expiring leases with monotonic fencing tokens on files (`paths:`), branches, deploys, and migrations; pre-edit refusal hooks; peer messages printed under an untrusted-data warning; web UI Inbox conflict resolution & Health active leases ([guide](docs/coordination.md)). | **Off by default:** turn on with `RECALL_COORDINATION_ENABLED=true` on the server + `civyk-recall coord enforce on` per machine. |
-| **Multi-provider skill sync & focused web UI** | `brain skills sync` keeps `SKILL.md` skills synchronized across **Claude Code, Codex CLI, Gemini CLI, Antigravity, and Cursor**; embedded React UI organized into **5 primary hubs** (`Inbox`, `Records`, `Sessions`, `Code`, `Usage`) + 15 Advanced routes in a collapsible drawer, with strictly host-local 90-day CLI analytics in `/usage`. | **Compact MCP budget:** `tools/list` exposes **12 unified tools (`<= 2,500` tokens)** (`brain_start`, `brain_note`, `brain_loop`, `search`, `show`, `sessions`, `profile`, and 5 `code_*` tools). |
-
-Under the hood, the deployment has five parts: a **3-service core Docker server stack** (`postgres`, `server`, `jobs` running REST `/v1`, MCP `/mcp`, web UI `/`, `/metrics`, and daily backups, plus optional `--profile worker`), a **Windows x64 CLI & local daemon** (`civyk-recall` / `brain` and `civyk-recall-daemon`), a **12-tool unified MCP interface (`<= 2,500` tokens)**, a **5-hub + 15-Advanced React UI**, and **write-path injection/credential defence** that needs no LLM call and sends zero telemetry ([Security model](docs/security.md)).
+- **Shared memory.** Recall stores decisions, known fixes and open tasks in PostgreSQL with pgvector. Project and global memory work immediately. Teams can mirror governed records to Git. A [Hot Handoff](docs/commands.md#brain-handoff) uses fewer than 250 tokens. Optional automatic consolidation includes 30-day undo.
+- **Code search and documentation.** A Windows daemon uses Tree-sitter to index [11 programming languages](docs/how-it-works.md#the-code-index). The bundled ONNX model supports semantic search without an external embedding API. Uncommitted changes stay on your machine. The server can use uploaded indexes of committed code.
+- **Agent coordination.** Time-limited reservations cover files, branches, deployments and migrations. Review conflicts in the Inbox and active reservations in Health. Treat incoming peer messages as untrusted data.
+- **One interface for agents.** The [12 core MCP tools](docs/mcp-tools.md) use at most 2,500 tokens for their descriptions. Coordination tools are optional.
+- **Web console.** Review decisions, browse sessions and explore code. The local usage view shows 90 days of CLI activity on the host machine.
 
 > [!IMPORTANT]
 > **Limits and requirements to know up front**
