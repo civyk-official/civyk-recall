@@ -199,6 +199,10 @@ services:
       RECALL_PROVIDER_SECRETS_DIR: /var/lib/civyk-recall/providers
       # Optional allowlisting egress proxy for the provider CLIs (passed through to them).
       HTTPS_PROXY: ${RECALL_PROVIDER_PROXY:-}
+      NO_PROXY: localhost,127.0.0.1,host.docker.internal
+      no_proxy: localhost,127.0.0.1,host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       server:
         # The server migrates the schema; the worker never does.
