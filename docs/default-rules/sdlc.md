@@ -1,33 +1,28 @@
 ---
 id: global/rules/sdlc
 status: active
-rev: 1
-updated: 2026-12-18
+rev: 2
+updated: 2026-12-25
 scope: global
-summary: "Scoped testing, self-review, safe git practices, and truthful completion reporting"
+summary: "Scoped testing, doc sync before close-loop, post-release cleanup, VCS safety, and proof"
 ---
 # Software Development Lifecycle (SDLC)
 
-## Scoped Testing and Verification
+## Testing & Self-Review
 
-- Use `code_tests(action="recommended" | "for_file")` to select impacted tests during iteration; run full release gates before merging to default branches or cutting releases.
-- Run independent test suites or checks in parallel where safe and supported.
-- Never claim tests passed unless you ran them after your final edit and verified all reported cases passed without skipped or relaxed assertions.
+- Use `code_tests(action="recommended"|"for_file")` during iteration; run full gates before merges/releases. Run independent checks in parallel where safe.
+- NEVER claim tests passed without running them after the final edit. Review your diff for edge cases, validation, error/retry paths, and authorization.
 
-## Pre-Close Self-Review
+## Documentation & Spec Sync (Pre/Post Close-Loop)
 
-Before committing or reporting completion:
-- Check your diff for edge cases, boundary validation, error/retry paths, and authorization checks.
-- Verify no temporary scripts, scratch directories, or debug artifacts remain in the workspace or temp locations.
-- Confirm docs and wiki stay aligned with behavioral or configuration changes.
+- Before closing a loop or cutting a release, sync every impacted doc: README, user/ops guides, specs, CLI/MCP references, and starter default rules (`docs/default-rules/` when conduct/protocol changes).
+- Run repo doc checks (`doc-links`, `doc-drift`, or equivalent) and fix broken links or undocumented env vars/routes before committing.
 
-## Version Control Safety
+## Post-Build & Release Cleanup
 
-- Keep commits focused and well-scoped using clear commit messages.
-- NEVER force-push shared or default branches, NEVER pass `--no-verify` to skip hooks, and NEVER commit `.env` files, secrets, or generated scratch files.
-- Reconcile and remove merged temporary branches or worktrees after integration.
+- Keep the **live** artifact/image plus **1 rollback**; remove older images, dangling layers, disposable test containers/networks, scratch files, and merged temp branches/worktrees.
 
-## Completion Evidence
+## VCS Safety & Completion Evidence
 
-- State exact observed results: file paths, symbol names, commands executed, exit codes, and observed counts.
-- Clearly distinguish verified facts from assumptions, and flag any unverified or skipped checks honestly.
+- Keep commits focused. NEVER force-push shared/default branches, pass `--no-verify`, or commit `.env`/secrets/scratch files.
+- Report exact observed results: paths, commands, exit codes, counts, and measured numbers; distinguish verified facts from assumptions or skipped checks.

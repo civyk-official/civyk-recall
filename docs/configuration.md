@@ -133,7 +133,8 @@ overrides. Local providers are not paid. Every call is written to an append-only
 | --- | --- | --- |
 | `RECALL_PAID_CAP_PER_RUN` | `off` | Deployment default cap on paid calls per run, for every pass together |
 | `RECALL_PAID_CAP_PER_DAY` | `off` | Deployment default cap on paid calls per tenant and UTC day |
-| `RECALL_PROVIDER_SECRETS_DIR` | `/var/lib/civyk-recall/providers` | Provider secrets and CLI homes, in the worker only |
+| `RECALL_PROVIDER_SECRETS_DIR` | `/var/lib/civyk-recall/providers` | Provider secrets and CLI homes, in the worker only (write custody) |
+| `RECALL_PROVIDER_SECRETS_READ_DIR` | none | Optional read-only provider-secret path on `server` (mounted `:ro` in Compose) so `brain_start` can run `kind = 'decision'` (`gemini-decision-2`) reranking in-process while keeping key writes sealed to `worker` |
 
 A cap an admin stores for a tenant wins over these defaults. Turn the switch on and set caps with
 `civyk-recall-models paid` and `caps`, or on the Spend screen. A cap is checked before every paid

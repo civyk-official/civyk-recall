@@ -316,7 +316,7 @@ it on.** It also keeps your rule cards loaded in each agent session.
 | `rule-check codex add HOME`, `codex remove HOME` | The same for Codex; Codex asks you to trust it first |
 | `rule-check antigravity add DIR`, `antigravity remove DIR` | The same for Antigravity, in `hooks.json` under `civyk-recall-rule-check` |
 | `rule-check ask push\|deploy\|migration [--target SLUG] [--session ID] [--fencing-token N] [--stdin-refs]` | For a script: may this go ahead? Exit 0 yes, not covered or off; exit 2 no, with the reason |
-| `rule-check load`, `size`, `loading`, `eval` | Print, size and choose how the rule cards are loaded |
+| `rule-check load`, `size`, `loading`, `eval` | Print, size and choose how the rule cards are loaded (`connector add` installs the compact `~450` B SessionStart pointer; set `CIVYK_RECALL_LEGACY_FULL_RULE_DUMP=1` for legacy full-card dumps) |
 
 With coordination on and the machine opted in, `ask` also checks the lease. `push` is refused when a
 peer session holds a lease on a branch the push updates (`--stdin-refs` reads Git's ref lines from
@@ -379,6 +379,7 @@ repository, within a token budget.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--task "<text>"` | required | What you are about to do |
+| `--stage <stage>` | none | Workflow stage (`read`, `plan`, `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout`); bridges delivered rule receipts into `rule-check/sessions/` with mode `0600` |
 | `--project <slug>` | the project of the working folder | |
 | `--max-tokens N` | 1500 (`CIVYK_BRAIN_START_PACKET_TOKENS`) | The packet's token budget |
 | `--core auto\|always\|never` | `auto` | Whether the core rules are included |

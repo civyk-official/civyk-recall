@@ -1,11 +1,11 @@
 # Standing Conduct Digest
 
-`global/rules/core` applies first. Fetch a topic card on demand with `show(bank="global", id="global/rules/<card>")` when your task touches its scope:
+`global/rules/core` applies first. Call `brain_start(task="...", stage=...)` to receive the right topic sections paginated (`<= 9,500` chars/page), or fetch a card directly with `show(bank="global", id="global/rules/<card>")`:
 
-| Topic card | Fetch when |
+| Topic card | Stages / Fetch when |
 |---|---|
-| `recall-workflow` | Choosing Recall vs built-in search/read tools, recording notes/loops/preferences, or building/updating codebase wikis |
-| `engineering-principles` | Designing or changing code, configuration, schemas, or docs; eliminating warnings and duplicate logic |
-| `sdlc` | Running tests, performing self-review, making git commits/merges, or reporting completion evidence |
-| `security-and-nfr` | Handling secrets, file/path validation, persistence, timeouts, rate limits, backups, or reversible changes |
-| `rule-governance` | Interpreting RFC-2119 levels, resolving bank precedence, or proposing updates to rules |
+| `recall-workflow` | `read`, `plan`, `verify`, `closeout` — Stage Protocol, 12 read-only/memory MCP tools, notes/loops/preferences, wikis |
+| `engineering-principles` | `plan`, `implement` — Solution Brief, reuse order, modularity, zero build warnings, doc sync |
+| `sdlc` | `verify`, `build`, `deploy`, `release`, `merge`, `closeout` — tests, self-review, doc sync, cleanup, VCS safety |
+| `security-and-nfr` | `implement`, `verify`, `build`, `deploy`, `release`, `merge` — secrets, screening, path safety, timeouts, backups |
+| `rule-governance` | Contextual — RFC-2119 levels, scope precedence, rule proposals |

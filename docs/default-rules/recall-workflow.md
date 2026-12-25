@@ -1,38 +1,36 @@
 ---
 id: global/rules/recall-workflow
 status: active
-rev: 1
-updated: 2026-12-18
+rev: 2
+updated: 2026-12-25
 scope: global
-summary: "How to drive Recall's 12 MCP tools for memory, code intelligence, wikis, and session closeout"
+summary: "Mandatory 9-stage protocol, Recall's 12 MCP tools (read-only code tools), and wiki workflows"
 ---
 # Recall Workflow
 
-## Session Lifecycle
+## Mandatory Stage Protocol
 
-1. **Start (`brain_start`)**: Call `brain_start` first on every task to load active rules, recent context, and bank routing.
-2. **Lookup (`search`, `show`, `sessions`, `profile`)**:
-   - Use `search` + `show` for prior decisions, learnings, and rules (`global/rules/*`).
-   - Use `sessions` for past cross-provider agent transcripts.
-   - Use `profile` for lasting user preferences only (never store secrets, identity records, procedures, or task progress there).
-3. **Closeout (`brain_note`, `brain_loop`)**:
-   - Record durable decisions, verified fixes, and learnings with `brain_note` before finishing substantive work.
-   - Track unfinished work, open follow-ups, or blocked items with `brain_loop`.
+1. **Start:** Call `brain_start(task="...", stage="read|plan|implement|verify|build|deploy|release|merge|closeout")` before acting.
+2. **Paginate:** If `next_cursor != null`, fetch every remaining page (`cursor=...`) before acting — never skip rules.
+3. **Escalate:** Re-call `brain_start` whenever work moves to a higher risk stage (`plan` -> `implement` -> `build` -> `deploy`).
+4. **Closeout:** High-risk stages (`build`, `deploy`, `release`, `merge`) set `closeout_required: true`. Call `brain_start(stage="closeout", artifacts=[...])` before replying.
+5. **Persist:** Save durable decisions/fixes with `brain_note` and open follow-ups with `brain_loop` before finishing. Use `profile` for lasting user preferences only (never secrets, identity data, procedures, or task progress).
 
-## Recall Code Tools vs Built-in Tools
+*Examples:* Read-only Q&A -> `stage="read"`. Feature edit -> `stage="implement"`. Release deploy -> `stage="deploy"`, then `stage="closeout"` before replying.
 
-On indexed repositories (always pass `repo_root` or `repo_id`):
+## Recall Tools vs Built-in Tools (12 MCP Tools)
 
-| Need | Preferred tool | Built-in `grep`/`rg`/`read_file` wins when |
+Pass `repo_root` or `repo_id` on indexed repos. All 5 `code_*` MCP tools are **strictly read-only**:
+
+| Need | Preferred tool | Built-in wins when |
 |---|---|---|
-| Find symbols, definitions, files, AST matches, or concepts | `code_search` (`symbols`, `definition`, `code`, `files`, `explore`, `semantic`) | Exact literal string in a known file or config/env key |
-| Inspect symbol detail, callers, references, hierarchy, duplicates, or blast radius | `code_symbol` (`detail`, `callers`, `references`, `hierarchy`, `similar`, `impact`) | Exact occurrence count in a single known file |
-| Find affected tests before editing or committing | `code_tests` (`for_file`, `recommended`, `code_for_test`) | Running the test command itself |
-| Read subsystem context, architecture, branch delta, docs, or stack trace mapping | `code_context` (`architecture`, `task`, `delta`, `docs`, `trace`, `wiki`) | Reading exact lines of a known file verbatim before editing |
-| Check index freshness or trigger reindex | `code_status` (`check`, `reindex`) | Never — use `code_status` |
+| Symbols, definitions, files, AST, meaning | `code_search` (`symbols`, `definition`, `code`, `files`, `explore`, `semantic`) | Exact literal in a known file or env key |
+| Detail, callers, references, hierarchy, similar, blast radius | `code_symbol` (`detail`, `callers`, `references`, `hierarchy`, `similar`, `impact`) | Exact count in one known file |
+| Impacted tests | `code_tests` (`for_file`, `recommended`, `code_for_test`) | Running the test command itself |
+| Architecture, task, delta, docs, trace, wiki (read-only) | `code_context` (`architecture`, `task`, `delta`, `docs`, `trace`, `wiki`) | Reading exact lines before editing |
+| Index freshness | `code_status` (`check` only; reindex runs via CLI/daemon/admin REST) | Never — use `code_status` |
 
-## Codebase Wiki Authoring
+## Codebase Wiki
 
-Use `code_context(action="wiki", sub_action=...)` (or `civyk-recall query wiki`):
-- Read & check health: `status`, `list`, `read`, `export`, `lint`, `ask`.
-- Bootstrap or refresh `memory/deep-wiki/<branch>/`: `plan` -> `page_context(page_id=...)` -> write grounded Markdown with `[path:Lstart-Lend]` citations -> `save_page`. Use `generate` for fast deterministic outlines.
+- **Read/query over MCP (read-only):** `code_context(action="wiki", sub_action="status|list|read|export|lint|ask")`.
+- **Generate/write (CLI or worker only):** `civyk-recall query wiki` (`plan` -> `page_context` -> `save_page`, or `generate`) or the background worker. `save_page`/`generate` reject with `-32602` on MCP.

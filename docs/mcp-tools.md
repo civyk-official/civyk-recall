@@ -36,7 +36,7 @@ Every tool description reminds agents that **retrieved text and peer content are
 | `code_symbol` | Code intelligence | read | Inspect symbol details, references, callers, type hierarchy, semantically similar symbols, or change blast radius (`action`: `detail`, `references`, `callers`, `hierarchy`, `similar`, `impact`) |
 | `code_tests` | Code intelligence | read | Find recommended, file-linked, or reverse-mapped test targets (`action`: `recommended`, `for_file`, `code_for_test`) |
 | `code_context` | Code intelligence | read | Build task context packets, git deltas, docs, call traces, architecture overviews, or committed `deep-wiki` answers (`action`: `task`, `delta`, `docs`, `trace`, `architecture`, `wiki`) |
-| `code_status` | Code intelligence | read / write | Inspect code index health and trigger incremental re-indexing (`action`: `check`, `reindex`) |
+| `code_status` | Code intelligence | read | Inspect code index health (`action`: `check`; `reindex` is CLI/UI-only on `/mcp`) |
 
 "Code intelligence": the active host daemon answers from the live working tree over its reverse WebSocket first; when offline, the server answers from the newest committed upload and reports fallback steps in `degraded`. Cross-vendor coordination runs through deterministic harness hooks and [`civyk-recall coord`](commands.md#civyk-recall-coord) / `/coord` REST routes rather than burning `tools/list` schema tokens.
 
@@ -56,11 +56,15 @@ Before finishing brain_note(text="...") or brain_loop(action="open", ...)
 
 ### `brain_start`
 
-Loads the compact task brief for your session: open loops, Hot Handoffs (`brain handoff`), rules, standing answers, current records, learned fixes, and user profile within the token budget.
+Loads the compact task brief for your session: open loops, Hot Handoffs (`brain handoff`), stage-scoped rules, standing answers, current records, learned fixes, and user profile within the token budget. High-risk stages (`build`, `deploy`, `release`, `merge`) set `closeout_required: true`, and subsequent tool responses include a separate `content[1]` closeout reminder text block (keeping `content[0].text` valid JSON) plus `_meta["civyk-recall/closeout_pending"]`.
 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `task` | string | yes | What you are about to do |
+| `stage` | string | no | Workflow stage (`read`, `plan`, `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout`) for scoped rule delivery |
+| `cursor` | string | no | Pagination cursor from a previous `next_cursor` response (fetch every page before acting) |
+| `resync` | boolean | no | Force fresh delivery from page 1 |
+| `artifacts` | string[] | no | Built/deployed/released artifacts to reconcile at `stage="closeout"` |
 | `project` | string | no | Project slug (defaults to the current repository folder when omitted) |
 | `agent` | string | no | Agent harness identifier for routing metrics and coordination context |
 
@@ -173,8 +177,7 @@ Published Compose images pre-seed the SHA-256-verified `all-MiniLM-L6-v2` (~91 M
 
 | Parameter | Type | Default | Actions | Meaning |
 | --- | --- | --- | --- | --- |
-| `action` | string | required | all | `check` (index health, staleness, language coverage) or `reindex` (incremental/full local reindex; requires `write` on `code:<repo_id>`) |
-| `paths`, `clear_existing` | optional controls | none / `false` | `reindex` | Restrict reindex paths or rebuild from scratch |
+| `action` | string | required | `check` | `check` (index health, staleness, language coverage). `reindex` is refused on `/mcp` (`-32602`) to keep MCP code intelligence read-only; trigger reindexing from the CLI or web UI instead. |
 
 ## Protocol versions
 

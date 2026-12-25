@@ -1,27 +1,26 @@
 ---
 id: global/rules/security-and-nfr
 status: active
-rev: 1
-updated: 2026-12-18
+rev: 2
+updated: 2026-12-25
 scope: global
-summary: "Secret custody, path safety, atomic persistence, rate-limit handling, and reversibility"
+summary: "Secret custody & screening, path safety, atomic writes, rate-limit hard-stop, and rollback"
 ---
-# Security and Non-Functional Standards
+# Security & Non-Functional Standards
 
-## Secrets and Sensitive Data
+## Secrets & Screening
 
-- NEVER store API keys, tokens, passwords, private keys, or sensitive personal data in source files, tests, logs, prompts, or memory records.
-- Reference the environment variable or secret vault key name only, and redact secret values if they ever appear in tool output.
+- NEVER store keys, tokens, passwords, or personal data in source, tests, logs, prompts, or memory. Name the env var or vault key only; redact leaked values immediately.
+- Screen outbound text before calling external LLMs/rerankers and preserve write-time secret screening on exported or indexed records.
 
-## Path, Boundary, and Write Safety
+## Path, Boundary & Persistence Safety
 
-- Validate external inputs, identifiers, paths, and permissions at API and CLI boundaries.
-- Before any destructive filesystem operation, inspect the real path metadata and refuse symlinks, junctions, reparse points, or path traversal outside the intended root.
-- Write persistent config, state, and files atomically (temp file + rename) so interrupted writes never corrupt state.
+- Validate external inputs, identifiers, paths, and permissions at API/CLI boundaries.
+- Check real path metadata before destructive filesystem ops; refuse symlinks, junctions, reparse points, and traversal outside the target root.
+- Write config, state, and receipts atomically with owner-only permissions (`private_io` / temp + rename).
 
-## Reliability and Cost Hygiene
+## Reliability, Cost & Rollback
 
-- Use bounded timeouts and sensible retries for network/subprocess calls.
-- **Stop immediately on rate-limit, quota, or 429 errors** — never retry blindly into a usage limit; preserve progress and report cleanly.
-- Take verified backups before risky schema migrations, bulk maintenance, or deployment rollouts, and keep a tested rollback path.
-- Never bypass access controls, permission checks, CAPTCHAs, or sandbox boundaries.
+- Bound network/subprocess calls with explicit timeouts and safe retries.
+- **Stop immediately on rate-limit, quota, or 429 errors** — preserve progress and report cleanly.
+- Take verified backups before risky migrations/maintenance and keep 1 tested rollback. NEVER bypass access controls, CAPTCHAs, or sandbox boundaries.

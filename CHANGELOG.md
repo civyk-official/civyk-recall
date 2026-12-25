@@ -7,6 +7,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.5.6] - 2026-12-25
+
+### Added
+
+- **Dual Google Gemini provider support (`gemini-decision-2` + `gemini_v1beta`).**
+  - `kind = 'decision'` (`gemini-decision-2` against `POST https://generativelanguage.googleapis.com/v1beta/decisions` using `x-goog-api-key` and `"input"` — zero output tokens, calibrated `0.00–1.00` probabilities) powers fast `brain_start` rule-card reranking behind a `1,200 ms` deadline, secret screening, paid-tier gating, and a `600 s` / `512`-entry TTL cache.
+  - `kind = 'api'` (`dialect = 'gemini_v1beta'`, e.g. `gemini-3.5-flash-lite` against `:generateContent`) supports text-generation roles and rerank fallback. Both enforce `paid_tier_verified = true`.
+- **Read-only provider-secret mount on `server` (`RECALL_PROVIDER_SECRETS_READ_DIR`).** Allows `server` to read decision-model keys in-process while keeping key writes sealed to `worker` (`RECALL_PROVIDER_SECRETS_DIR` stays unset on `server`).
+- **Stored record secret-screening state (`0106_records_screen_state.sql`).** Adds `screen_version` and `export_withheld` columns plus a `BEFORE UPDATE` trigger resetting `screen_version = 0` on direct content changes, cutting `/v1/tenants/{t}/graph/clusters` scans dramatically.
+- **Compacted default starter rules (`rev: 2`) & starter-slug stage matching.** Updates all default starter rule cards (`docs/default-rules/`) for the Mandatory Stage Protocol, read-only `/mcp` code tools, doc-sync closeout, and post-release cleanup, and updates stage matching for both starter and custom rule slugs.
+
+### Fixed
+
+- **Stage 5 Sleep monorepo suffix check.** Recognizes subpackage-relative paths (`tests/helpers/...` → `apps/api/tests/helpers/...`) so Sleep no longer falsely flags monorepo records as conflicts.
+- **Fresh-context review hardening (19 fixes).** Fixed SQL rule wildcard filtering, raw-text SHA-256 receipt hashing, owner-only `0600` receipt writes (`private_io`), comma-containing closeout artifact joining, clean-HEAD short-circuit guards for file-text search, timeout cooldown guards, `sleep_worker` clean-bank skipping, latest-wins upload coalescing, lazy snapshot loading, valid-JSON closeout reminders in `content[1]`, `outbox` cache tenant scoping/bounds, `rule_compiler` sentinel bounds, and expired channel-cooldown pruning.
+
+### Upgrade notes
+
+- Migration `0106_records_screen_state.sql` runs automatically on startup.
+- Update `deploy/docker-compose.yml` to add `RECALL_PROVIDER_SECRETS_READ_DIR: /var/lib/civyk-recall/providers` and the read-only `- providers:/var/lib/civyk-recall/providers:ro` mount on `server` if using `gemini-decision-2` for `brain_start` reranking.
+
+## [0.5.5] - 2026-12-25
+
+### Added
+
+- **Staged Mandatory Protocol (`brain_start(task, stage, cursor, resync, artifacts)`).** Scopes delivered rule cards by workflow stage (`read`, `plan`, `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout`), returns `next_cursor` for zero-truncation pagination, enforces `closeout_required` reminders, and bridges delivered cards into `rule-check/sessions/`.
+- **Compact SessionStart hook (`~450` B) & user-global protocol injection.** Replaces the verbose 12-slot SessionStart dump with a compact protocol pointer (set `CIVYK_RECALL_LEGACY_FULL_RULE_DUMP=1` for legacy mode); `civyk-recall setup` merges the protocol block into detected agent instruction files (`~/.claude/CLAUDE.md`, `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md`, etc.).
+- **CLI staged start (`civyk-recall start --stage ...`).** Bridges delivered rule receipts into `rule-check` automatically.
+
+### Changed
+
+- **Read-only `/mcp` `code_status`.** `code_status(action="reindex")` is CLI/UI-only on `/mcp` so MCP code intelligence stays read-only within the 12-tool `<= 10,000`-byte budget.
+
+## [0.5.0] - 2026-12-20
+
+### Added
+
+- **Multi-provider reliability & local LLM support.** Added local OpenAI-compatible API provider presets (LM Studio, Ollama), automatic Sleep and health hardening, and cleaner UI state handling across Inbox, Records, and Memory Map.
+
+## [0.4.5] - 2026-12-20
+
+### Added
+
+- **Local and remote API provider presets with stale-chunk recovery.** Adds API provider configuration for Ollama/LM Studio/OpenAI-compatible endpoints and automatic stale-chunk recovery.
+
+## [0.4.4] - 2026-12-19
+
+### Changed
+
+- **`RECALL_MEMORY_AUTO_EMBED=true` default.** Enables server-side query embedding for memory searches out of the box when the local ONNX model is available.
+
 ## [0.4.3] - 2026-12-19
 
 ### Added

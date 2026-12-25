@@ -1,51 +1,26 @@
 ---
 id: global/rules/engineering-principles
 status: active
-rev: 1
-updated: 2026-12-18
+rev: 2
+updated: 2026-12-25
 scope: global
-summary: "End-to-end analysis, reuse first, single source of truth, modularity, and zero build warnings"
+summary: "End-to-end analysis, 8-line Solution Brief, reuse order, single source of truth, and 0 warnings"
 ---
 # Engineering Principles
 
-## Analyse End to End Before Editing
+## Design Gate & Solution Brief
 
-- Understand the real cause (for bugs) or requirement (for features), affected callers and consumers, edge and failure cases, configuration/UI/docs impact, and how you will verify the fix before writing code.
-- Rule out surface explanations by checking the actual implementation and logs; never rely on guesswork.
+Before editing source files (even after `"all"`, `"yes"`, or `"go ahead"`), inspect the real code/logs and state an 8-line Solution Brief:
+1. **Outcome** (user/operator result + measure) · 2. **Touches** (files, routes, configs, docs) · 3. **Gaps/conflicts** (compat, migrations, security, budgets) · 4. **Edge cases** (errors, concurrency, rollback) · 5. **Reuse** · 6. **Solution** (minimal root-cause fix in one place) · 7. **Tests** (unit, integration, live) · 8. **Deferred**.
 
-### Solution Brief (Required Before Code Edits)
+When `civyk-recall rule-check design-gate on` is active, record it via `civyk-recall rule-check brief record` (or `--trivial "<reason>"` for a single-file typo/copy fix).
 
-Before editing source files (even after short replies like `"all"`, `"yes"`, or `"go ahead"`), write a concise 8-line Solution Brief:
+## Reuse & Single Source of Truth
 
-1. **Outcome:** What changes for users/operators and how success is measured.
-2. **Touches:** Exact modules, routes, configs, UI views, and docs affected.
-3. **Gaps/conflicts:** Compatibility, migrations, security boundaries, or budget limits checked.
-4. **Edge & failure cases:** Error paths, concurrency, offline/empty states, and rollback.
-5. **Reuse:** Existing helpers, abstractions, or patterns reused or extended.
-6. **Solution:** The minimal root-cause design in one shared place.
-7. **Tests:** Unit, integration, and live verification steps.
-8. **Deferred:** Related work intentionally left out of this change.
+1. Reuse an existing helper as-is -> 2. Extend cleanly -> 3. Refactor callers onto one shared helper -> 4. Write new code only if nothing fits.
+- MUST NOT duplicate domain rules, validation, or formatters. Keep functions focused, shallow, and uniform; avoid speculative frameworks.
 
-When the Pre-Edit Design Gate hook is enabled (`civyk-recall rule-check design-gate on`), record this brief with `civyk-recall rule-check brief record` (or `--trivial "<reason>"` for a single-file typo/copy fix).
+## Code Hygiene & Zero Warnings
 
-## Reuse First, Then Extend Cleanly
-
-- Search the codebase first with `code_search` / `code_symbol` (`engineering` reuse order):
-  1. Reuse an existing helper or abstraction as-is.
-  2. Extend an existing helper or shared module cleanly.
-  3. Refactor existing and new callers onto one shared implementation.
-  4. Write new code only when no existing path fits cleanly.
-
-## One Source of Truth and Modular Design
-
-- MUST NOT duplicate domain rules, validation logic, or formatters across call sites; extract one shared helper or parameterize differences.
-- Keep functions small and single-purpose with shallow nesting and early returns.
-- Handle variants uniformly through data tables, enums, or shared code paths rather than ad-hoc special cases.
-- Avoid speculative frameworks or abstractions not justified by current requirements.
-
-## Code Hygiene and Zero Build Warnings
-
-- Target **0 compiler, linter, and bundler warnings** across backend, CLI, and frontend builds; fix newly introduced warnings immediately and never silence checks carelessly.
-- Remove dead code, stale comments, and unused imports in every file you touch; keep unrelated comments intact.
-- Check current official documentation before implementing against an unfamiliar SDK, API, or CLI.
-- Check after substantive code changes whether specifications, user docs, or the codebase wiki should be updated.
+- Target **0 compiler, linter, and bundler warnings**; fix new warnings immediately. Remove dead code, unused imports, and stale comments in touched files.
+- Check official docs before using unfamiliar SDKs/APIs/CLIs. Sync impacted specs, guides, and default rules after substantive changes.

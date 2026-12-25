@@ -95,8 +95,13 @@ searching memory make no remote model call.
 - The `server`, `jobs` and `worker` containers run as a non-root user with a read-only root filesystem,
   no capabilities and `no-new-privileges`, with memory, CPU and process limits.
 - The `jobs` and `worker` services do not receive the key pepper or the webhook secret.
-- Provider sign-ins live on the `providers` volume, which only the worker mounts and no backup
-  includes. Provider keys reach the worker sealed, never through `.env`.
+- Provider sign-ins live on the `providers` volume, which no backup includes. Only `worker` holds
+  write access (`RECALL_PROVIDER_SECRETS_DIR`); in Compose, `server` mounts it read-only
+  (`RECALL_PROVIDER_SECRETS_READ_DIR`) solely so `brain_start` can call `kind = 'decision'`
+  rerankers in-process. Provider keys reach the worker sealed, never through `.env`.
+- Dual Google Gemini providers (`kind = 'decision'` `gemini-decision-2` and `kind = 'api'`
+  `gemini_v1beta` e.g. `gemini-3.5-flash-lite`) require `paid_tier_verified = true`, secret screening
+  before outbound calls, and explicit `tenant_provider_policy` connection consent.
 - The governed banks' deploy key lives in a read-only volume; host keys are checked strictly.
 - `/metrics` needs no key and names banks and spend: keep it on the host.
 - Requests beyond the in-flight cap are shed with `503`, and every request has a time limit.

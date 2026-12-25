@@ -88,6 +88,9 @@ services:
       # never values in .env (docs/backup-restore.md).
       RECALL_MIRROR_SSH_KEY: /var/lib/civyk-recall/mirror-credentials/deploy_key
       RECALL_MIRROR_KNOWN_HOSTS: /var/lib/civyk-recall/mirror-credentials/known_hosts
+      # Read-only view of provider secrets so `brain_start` can run decision-model reranking
+      # in-process while key writes remain sealed to `worker` (`RECALL_PROVIDER_SECRETS_DIR` stays unset here).
+      RECALL_PROVIDER_SECRETS_READ_DIR: /var/lib/civyk-recall/providers
     depends_on:
       postgres:
         condition: service_healthy
@@ -99,6 +102,8 @@ services:
       - data:/var/lib/civyk-recall/data
       - backups:/var/lib/civyk-recall/backups
       - mirror-credentials:/var/lib/civyk-recall/mirror-credentials:ro
+      # Read-only mount for `brain_start` rule-card reranking; `worker` alone holds write access.
+      - providers:/var/lib/civyk-recall/providers:ro
       # The provider-key hand-off: the server lists its signing key in `server/` and reads the
       # worker's public key from `worker/`, which only the worker writes. Neither holds a secret.
       - key-handoff-server:/var/lib/civyk-recall/key-handoff/server
