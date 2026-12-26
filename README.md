@@ -7,306 +7,144 @@
 
 **Start a task in one AI coding agent and resume it in another.**
 
-Civyk Recall is a self-hosted, provider-agnostic memory and skills platform for AI coding agents. Start a fix in Claude Code, then open Codex and pick up from the last decision, the test that failed and the next step.
+Civyk Recall gives every AI coding agent one shared memory, skill library, and code index — so you stop repeating yourself across Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, and Windsurf.
 
-With coordination enabled, agents working at the same time can message each other and reserve files. They can also search code by meaning and generate a repository wiki that explains how the pieces fit together.
+Self-hosted on Docker Compose. Clients run on **Windows x64, macOS (arm64/x64), and Linux (x64/arm64, glibc 2.35+)**. Free for personal, non-commercial use; per-seat licence for commercial teams ([Licence](LICENSE)).
 
-[Quick start](#quick-start) · [How it works](#how-it-works) · [Provider support](#provider-support) · [Architecture](#architecture) · [Benchmarks](#benchmarks) · [Docs](#documentation) · [Tutorials](#video-tutorials) · [Licence](#licence)
+![Civyk Recall v0.7 showcase: 2-minute cross-OS install, stage-aware context, semantic code search, auto-wiki, Sleep undo, and live multi-agent coordination](docs/assets/recall-v07-showcase.gif)
 
-Run the server with Docker Compose. The CLI and local indexer support **Windows x64, macOS (arm64/x64), and Linux (x64/arm64, glibc 2.35+)**. Recall is proprietary. Personal, non-commercial use is free. Commercial use requires a [paid licence per seat](LICENSE).
+*Watch the [75-second overview video](https://youtu.be/b5bZdWBY4Yg?list=PLUdiy-8EikPI) or browse the [12-chapter Video User Manual](#video-tutorials) (with YouTube auto-captions).*
 
-[![Video: Watch 72s Overview](https://img.shields.io/badge/Video-72s_Overview_(1440p)-ff0000.svg)](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI)
+[Quick start](#quick-start) · [What you can do](#what-you-can-do) · [Provider support](#provider-support) · [Video tutorials](#video-tutorials) · [Trust & privacy](#trust-privacy-and-numbers) · [Docs](#documentation) · [Licence](#licence)
 
-![civyk-recall v0.4 showcase: 12-tool unified MCP, database-first banks, local tree-sitter + ONNX code index, multi-provider skill sync, 5-hub Solo UI, and cross-vendor coordination](docs/assets/recall-v04-showcase.gif)
+---
 
-*Watch the [72-second `2560x1440` Hero Launch Video](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI) or follow the [16-chapter v0.4 YouTube course](#video-tutorials) (with English captions).*
+## Quick start
 
-______________________________________________________________________
+Install the CLI, local code indexer, and `brain` alias with SHA-256 verification (optional `-VerifyCosign` / `--verify-cosign`), then launch guided onboarding:
 
-<a id="the-problem"></a>
+```powershell
+# Windows (PowerShell)
+irm https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.ps1 | iex
+```
 
-## How it works
+```sh
+# macOS / Linux (POSIX sh)
+curl -fsSL https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.sh | sh
+```
 
-Imagine you’re fixing a bug that causes a payment to be retried twice.
+`civyk-recall onboard` walks you through the rest:
+1. Starts a local Docker Compose server (or connects to your team server) with `solo`, `default`, or `power` sizing.
+2. Signs this computer in and registers the background daemon to survive reboots.
+3. Detects and wires your installed AI coding tools safely (reversible anytime).
+4. Opens the **Getting started** checklist in your browser Inbox so you know everything is ready.
 
-1. **Resume the investigation in another agent.** Save a short handoff in Claude Code with the suspected cause and the failing test. When you start Codex, it can retrieve that context and continue the investigation. Each provider keeps its own chat.
-2. **Reuse the same skills.** Write your review checklist once in a `SKILL.md` file. Sync it across tools so each agent checks the same retry and error-handling cases.
-3. **Coordinate parallel sessions.** Codex can ask Claude Code to update the tests while it changes the API. With [coordination enabled](docs/coordination.md), agents can send direct messages, broadcast updates and reserve files to reduce edit conflicts.
-4. **Search code by meaning.** Ask “Where do we retry failed payments?” Semantic search can find a function called `scheduleNextAttempt`. Follow its callers and find the tests that cover it.
-5. **Generate a repository wiki.** Use [MCP](docs/mcp-tools.md) or the [CLI](docs/commands.md) to generate and check pages explaining how the payment service, retry queue and tests fit together.
+### Everyday commands
+
+```sh
+civyk-recall onboard         # Guided setup or repair (idempotent)
+civyk-recall doctor --fix    # Diagnose and repair 6 health & boot checks
+civyk-recall upgrade         # Atomic verified self-update with rollback
+civyk-recall uninstall       # 3-tier safe removal (keeps data by default)
+```
+
+For manual Docker Compose, LAN HTTPS, or headless server installs, see [docs/install.md](docs/install.md) and [docs/operations.md](docs/operations.md).
+
+---
+
+## What you can do
+
+- **Switch AI agents mid-task.** Save a compact handoff (`brain handoff`) in Claude Code with decisions, files changed, and failing tests. The next agent in Codex CLI or Antigravity picks up automatically with under 250 tokens — each tool keeps its own chat.
+- **Start every task with the right context & rules.** `brain start` delivers only the rules, decisions, open loops, and exit checklist for your current stage (`plan`, `implement`, `verify`, `deploy`, `closeout`). After a long chat compacts, it restores rules cleanly without losing guardrails. Fresh installs include [starter global rules](docs/default-rules/README.md) out of the box.
+- **Save decisions online or offline.** Capture learnings, bugs, and decisions once (`brain note` or the web UI). Secrets and prompt-injection patterns are blocked automatically. Offline? Notes wait safely in a local queue and sync when you reconnect (`agent spool drain | retry | archive`).
+- **Find past decisions & keep personal preferences private.** Ask plain-English questions with hybrid `search` (semantic auto-embedding is on by default — zero external API keys needed). Keep personal habits in your private `user:<handle>` profile across every project.
+- **Understand any codebase faster.** Ask *"Where do we retry failed payments?"* and find `scheduleNextAttempt` across 11 languages, even when names don't match. Check callers, blast radius, and impacted tests before editing — and read a repository wiki that stays updated automatically.
+- **Run multiple AI agents together safely (opt-in).** When enabled, parallel Claude Code, Codex CLI, and Antigravity sessions share live status, message each other, and lock files so edits don't collide. Watch it live in the real-time console Inbox and Sessions views.
+- **Share team checklists & keep memory tidy automatically.** Write a `SKILL.md` checklist once and sync it across 5 tools (`brain skills sync`). Background Sleep merges duplicate notes and archives old closed loops with **30-day undo**.
+- **Bring your own local or cloud models & cap spend.** Connect Ollama, LM Studio, Claude, Codex, Anthropic API, or Gemini with ordered fallback chains and hard daily spending limits — while CLI tool usage analytics stay strictly on your machine.
+
+---
 
 ## Provider support
 
 | Capability | Supported tools |
 | --- | --- |
-| Session history | Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor and Windsurf |
-| Skill sync | Claude Code, Codex CLI, Antigravity, Gemini CLI and Cursor |
-| Live messaging and edit coordination (opt-in) | Claude Code, Codex CLI and Antigravity |
+| **Session history replay** | Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf |
+| **Skill sync (`brain skills sync`)** | Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor |
+| **Live messaging & edit coordination (opt-in)** | Claude Code, Codex CLI, Antigravity |
 
-[Setup](docs/commands.md#civyk-recall-setup) and [init](docs/commands.md#civyk-recall-init) can configure more than 20 clients. The table shows which integrations support each workflow.
+`civyk-recall setup` configures installed clients automatically with rollback receipts; `civyk-recall init` supports 21+ clients.
 
-## What runs on one server
-
-- **Shared memory.** Recall stores decisions, known fixes and open tasks in PostgreSQL with pgvector. Project and global memory work immediately. Fresh installs include [starter global rules](docs/default-rules/README.md) out of the box (`RECALL_SEED_DEFAULT_RULES=false` to start empty). Teams can mirror governed records to Git. A [Hot Handoff](docs/commands.md#brain-handoff) uses fewer than 250 tokens. Optional automatic consolidation includes 30-day undo.
-- **Code search and documentation.** A local daemon (`civyk-recall-daemon`, managed across Windows, macOS, and Linux) uses Tree-sitter to index [11 programming languages](docs/how-it-works.md#the-code-index). The bundled ONNX model supports semantic search without an external embedding API. Uncommitted changes stay on your machine. The server can use uploaded indexes of committed code.
-- **Agent coordination.** Time-limited reservations cover files, branches, deployments and migrations, backed by Coordination v2 identity/lifecycle and a real-time SSE EventBus. Review conflicts in the Inbox and active reservations in Health. Treat incoming peer messages as untrusted data.
-- **One interface for agents.** The [12 core MCP tools](docs/mcp-tools.md) use at most 2,500 tokens for their descriptions. When `RECALL_COORDINATION_ENABLED=true`, `/mcp` also exposes a conditional 13th `coord` tool (solo default stays strict 12 tools, 0 extra schema overhead).
-- **Web console.** Review decisions, browse sessions and explore code with real-time SSE updates. The local usage view shows 90 days of CLI activity on the host machine.
-
-> [!IMPORTANT]
-> **Limits and requirements to know up front**
->
-> - **Platform:** The server runs anywhere Docker with Compose 2.24+ does; the local CLI and code-index daemon run on **Windows x64, macOS (arm64/x64), and Linux (x64/arm64, glibc 2.35+)**.
-> - **Licence:** Proprietary — free for personal, non-commercial use; commercial use needs a per-seat licence ([Licence](#licence)). **Not open source.**
-> - **Coordination opt-in & hook boundary:** Off by default (`RECALL_COORDINATION_ENABLED=true` + `civyk-recall coord enforce on`; Codex also requires trusting hooks with `/hooks`). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`), **not shell commands** (`>`, `sed -i`, `cp`); branch pushes, deploys, and migrations are enforced by `civyk-recall rule-check ask`. An explicit high-risk `PreToolUse` stage gate can also be enabled via `RECALL_STAGE_GATE=on`.
-> - **Optional model worker & memory auto-embed:** Agents can plan, generate, and check repository wiki pages directly via MCP/CLI; automated background `wiki_refresh` synthesis, clustering, and provider-backed Sleep synthesis require `--profile worker` and a signed-in provider (paid calls disabled until opted in with caps). Published Compose images pre-seed `all-MiniLM-L6-v2` offline (`RECALL_MODEL_DOWNLOAD=false`), and `RECALL_MEMORY_AUTO_EMBED` defaults to hybrid recall (`true`) when bank embeddings exist unless explicitly set lexical-only (`false`).
-
-______________________________________________________________________
-
-## Quick start
-
-Install the CLI and run the guided onboarding wizard. It downloads the right release archive for your OS and CPU, verifies SHA-256 checksums automatically (add `-VerifyCosign` / `--verify-cosign` for Sigstore verification), checks `glibc >= 2.35` on Linux (Ubuntu 22.04+, Debian 12+, Fedora 36+, RHEL 10+), and installs `civyk-recall`, `civyk-recall-daemon`, and the `brain` alias. It automatically launches `civyk-recall onboard` in interactive terminals (including `curl ... | sh` via `/dev/tty` when stdout is a TTY; pass `-NoOnboard` / `--no-onboard` to skip).
-
-### 1. Install and onboard
-
-**Windows (PowerShell):**
-
-```powershell
-irm https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.ps1 | iex
-```
-
-**macOS / Linux:**
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.sh | sh
-```
-
-`civyk-recall onboard` is idempotent and walks you through:
-
-1. **Local Docker stack or remote server:** spins up a local Compose stack (`~/.civyk/recall-server` with `solo`, `default`, or `power` sizing tiers and optional `--worker` / `--lan-tls`) with automatic local enrollment, or connects to an existing server via `/device?code=` browser approval.
-2. **Always-resident daemon & reboot auto-start:** registers the user daemon service (`Task Scheduler`, `launchd`, or `systemd --user`) with `--daemon-idle-ms 0` alongside Compose `restart: unless-stopped`, and checks Docker auto-start settings.
-3. **Agent wiring:** configures installed coding agents (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf) with unified MCP (`civyk-recall mcp`) and rollback receipts.
-
-Full walkthrough (sizing tiers, LAN HTTPS, optional Cosign check, manual fallback): [Installation](docs/install.md).
-
-### 2. Everyday lifecycle commands
-
-```sh
-civyk-recall doctor             # check version, auth, daemon, boot auto-start, and harness wiring
-civyk-recall doctor --fix       # repair common issues and refresh the daemon/harness wiring
-civyk-recall upgrade            # atomic self-update with SHA-256 (add --verify-cosign) and rollback
-civyk-recall uninstall          # remove binaries/service while keeping data & server volumes
-```
-
-- **Zero-setup first notes:** Once signed in, notes written inside a repository folder auto-create a shared `project:<folder>` bank on the server (notes elsewhere go to `global`, preferences stay private in `user:<handle>`). No bank setup or git repository is required. Hybrid compact `search` (`explain=false`, `limit=20`) runs by default when bank embeddings exist.
-- **Turning on cross-agent coordination:** `onboard` / `setup` / `init` also wire hooks for Claude Code (`~/.claude/settings.json`), Codex CLI, and Antigravity (inactive until enabled). Set `RECALL_COORDINATION_ENABLED=true` on the server (which also enables the conditional 13th `coord` MCP tool) and run `civyk-recall coord enforce on` per machine (and run `/hooks` in Codex to approve). See [Cross-agent coordination](docs/coordination.md).
-
-______________________________________________________________________
-
-## Architecture
-
-```mermaid
-flowchart LR
-  subgraph dev["Developer machine (Windows / macOS / Linux)"]
-    agent["AI coding agent<br/>(Claude Code, Codex, Antigravity, Cursor, ...)"]
-    shim["brain mcp<br/>(12-tool stdio shim)"]
-    cli["civyk-recall CLI<br/>(also: brain)"]
-    daemon["civyk-recall-daemon<br/>indexer and watchers"]
-    wt[("working trees")]
-  end
-  subgraph host["Server host (Docker compose)"]
-    server["server<br/>REST /v1, MCP /mcp, web UI, /metrics"]
-    jobs["jobs<br/>embeddings, mirror pulls, retention, probe, daily backup"]
-    worker["worker (opt-in)<br/>model passes"]
-    pg[("PostgreSQL 16<br/>pgvector")]
-  end
-  git[("git repository<br/>of a governed bank")]
-  browser["web browser"]
-
-  agent -- "streamable HTTP MCP" --> server
-  agent -- stdio --> shim -- "HTTPS" --> server
-  cli -- "REST" --> server
-  cli -- "local pipe" --> daemon
-  daemon --> wt
-  daemon -- "heartbeats, uploads,<br/>reverse channel" --> server
-  browser --> server
-  server --> pg
-  jobs --> pg
-  worker --> pg
-  server -- "commit, push" --> git
-  jobs -- "pull" --> git
-```
-
-Working trees never leave your machine: parsing and watching run locally in `civyk-recall-daemon`, and only extracted structures of committed trees upload to the server. Details: [How it works](docs/how-it-works.md).
-
-______________________________________________________________________
-
-## Security and image verification
-
-- **Keys & isolation:** API keys are stored as HMAC hashes under a server-side pepper and shown once. Each machine receives its own revocable key via interactive `/device` approval.
-- **Safe writes:** Credential-shaped text is refused on every write; restricted records stay out of search indexes, embeddings, and mirrors; directive-like notes wait in review.
-- **Hardened runtime:** Binds loopback by default; Postgres sits on an internal network with no outbound route; containers run non-root with a read-only root filesystem and no capabilities.
-- **Image signing:** Verify every GHCR image by digest with [cosign](https://docs.sigstore.dev/cosign/):
-
-```sh
-cosign verify ghcr.io/civyk-official/civyk-recall-server:<tag> \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/civyk-official/civyk-recall/.github/workflows/publish-images.yml@'
-```
-
-Use `civyk-recall-worker:<tag>` the same way for the worker image. Release checksums are also signed keyless with Sigstore:
-
-```sh
-cosign verify-blob SHA256SUMS \
-  --bundle SHA256SUMS.sigstore.json \
-  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  --certificate-identity-regexp '^https://github.com/civyk-official/civyk-recall/.github/workflows/publish-images.yml@'
-```
-
-Details: [Security model](docs/security.md). To report a vulnerability, open an issue in this repository asking for a private contact without posting vulnerability details.
-
-______________________________________________________________________
-
-## Benchmarks
-
-Headline measured results (methods, datasets, hardware, and caveats in [docs/benchmarks.md](docs/benchmarks.md)):
-
-| Area | Headline result |
-| --- | --- |
-| **LongMemEval-S (100 held-out, 2 passes)** | **91.0%** mean accuracy (pass 1: 90, pass 2: 92; Claude Sonnet 5.5 answerer, Haiku 5.5 judge), **0 remote LLM calls on write**, **95.1** recall@5, **42.7 ms** median retrieval |
-| **LongMemEval-S (all 500 questions)** | **89.2%** / **88.8%** across two passes (Haiku 5.5), **96.5%** recall@5, **98.3%** recall@10 |
-| **Server search latency (141 queries)** | **p50 68 ms**, **p95 438 ms** (target: p50 150 ms, p95 500 ms) |
-| **Code retrieval (4 repos, 18 questions + IDs)** | **MRR 0.963**, **Hit@5 1.000**, **279 / 279** identifier queries at rank 1 |
-| **Disaster recovery drills** | **104.03 s** git rebuild (63 banks, 15,946 records); **40.36 s** scheduled backup restore (target: 30 min) |
-
-<details>
-<summary>Full LongMemEval-S, latency, retrieval &amp; recovery tables</summary>
-
-### Long-term conversational memory: LongMemEval-S (2026-11-29)
-
-100 held-out questions, stratified by question type; answers by Claude Sonnet 5.5 and judged by Claude Haiku 5.5, both on the Anthropic API; two answer passes; CPU-only Windows host.
-
-| Measure | Result |
-| --- | --- |
-| Accuracy, mean of two passes | **91.0%** (pass 1: 90, pass 2: 92) |
-| Remote LLM calls when memory is written (100 histories) | **0** |
-| Evidence-session recall@5 | **95.1** |
-| Retrieval median, end to end | **42.7 ms** (indicative) |
-| Context per question | 56.4k tokens on average (56,000-token selection budget) |
-
-By question type, mean correct over the two passes:
-
-| Question type | Questions | Correct (mean) |
-| --- | --- | --- |
-| single-session user | 14 | 14.0 |
-| single-session assistant | 11 | 11.0 |
-| single-session preference | 6 | 5.0 |
-| multi-session | 27 | 23.5 |
-| knowledge-update | 15 | 13.0 |
-| temporal reasoning | 27 | 24.5 |
-
-On all 500 LongMemEval-S questions, with a 33k-token context and Claude Haiku 5.5 as answerer and judge, accuracy was 446 of 500 (89.2%) and 444 of 500 (88.8%) on the two judge passes, with evidence-session recall@5 of 96.5% and recall@10 of 98.3%.
-
-### Search and write latency
-
-| Measure | Objective | Measured |
-| --- | --- | --- |
-| Server recall and search, one lookup (141 queries, 2026-11-07) | p50 150 ms, p95 500 ms | p50 68 ms, p95 438 ms |
-| Search of a 15,000-record bank (test target) | under 50 ms | asserted by the server test suite |
-| Governed write through git: request to answer (14 writes, 2026-11-27) | p50 2 s, p95 5 s | p50 4.31 s, p95 7.55 s: not met yet |
-| A git write visible in server recall (n=5) | p95 60 s | p50 13.34 s, max 27.34 s |
-
-### Retrieval quality
-
-| Evaluation | Result |
-| --- | --- |
-| Memory retrieval, 28 held-out questions over 14,822 documents (2026-11-07) | Hit@1 25 of 28, Hit@5 27 of 28, MRR@10 0.918 |
-| Code retrieval, 18 held-out questions over four repositories (2026-11-07) | MRR 0.963, hit@5 1.000 |
-| Code retrieval, identifier queries | 279 of 279 at rank 1 |
-
-### Recovery
-
-| Drill (2026-11-08) | Target | Measured |
-| --- | --- | --- |
-| Rebuild governed banks from git into an empty database (63 banks, 15,946 records) | 30 min | 104.03 s |
-| Restore the scheduled backup into an empty database | 30 min | 40.36 s |
-
-</details>
-
-______________________________________________________________________
-
-## Documentation
-
-| Document | What it covers |
-| --- | --- |
-| [How it works](docs/how-it-works.md) | The containers, banks and read sets, governed banks, retrieval, the code index, how agents connect |
-| [Installation](docs/install.md) | Cross-OS 1-liners, `onboard`, manual setup, LAN HTTPS, `upgrade`, `uninstall` |
-| [Cross-agent coordination](docs/coordination.md) | What coordination gives agents, the two steps to turn it on, wiring, limits and a walkthrough |
-| [Commands](docs/commands.md) | `civyk-recall`, the memory verbs, `civyk-recall-server`, `civyk-recall-models`, `civyk-recall-daemon` |
-| [MCP tools](docs/mcp-tools.md) | The `civyk-recall` MCP server, every tool and its parameters, protocol versions, limits |
-| [Configuration](docs/configuration.md) | Every server setting and client setting |
-| [Operations](docs/operations.md) | Monitoring, readiness causes, upgrade and rollback, maintenance, incident runbook |
-| [Backup and restore](docs/backup-restore.md) | Scheduled and manual backups, restore, rebuilding governed banks from git |
-| [Security model](docs/security.md) | Keys and roles, scoping, device login, what leaves your machine, container hardening |
-| [Benchmarks](docs/benchmarks.md) | Method, datasets, hardware and dates of every published number |
-
-______________________________________________________________________
+---
 
 ## Video tutorials
 
-Watch the [72-second `2560x1440` Hero Launch Video](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI) plus a 16-chapter `2560x1440` course across Solo workflow (`S1`–`S10`), Operator & platform (`O1`–`O5`), and Capstone (`C1`), all public with English captions: **[Watch the full playlist on YouTube](https://www.youtube.com/playlist?list=PLUdiy-8EikPI)**.
+Follow the **12-chapter Video User Manual** (`2560x1440`, YouTube auto-captions) — start with the [product overview](https://youtu.be/b5bZdWBY4Yg?list=PLUdiy-8EikPI) or open the [full playlist](https://www.youtube.com/playlist?list=PLUdiy-8EikPI).
 
-<details>
-<summary>All 16 chapters + 72s overview (playlist `PLUdiy-8EikPI`)</summary>
+<details open>
+<summary><strong>All 12 chapters (Everyday Workflows · Team Operations · End-to-End)</strong></summary>
 
-- **Overview (72s):** [Shared Memory, Rust AST Code Index & Cross-Provider Coordination](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI)
+### Part 1: Everyday Developer Workflows (`U1`–`U8`)
 
-### Part 1: Solo workflow (`S1`–`S10`)
+| # | Code | Chapter | You'll learn how to |
+| --- | --- | --- | --- |
+| 1 | `U1` | [2-Minute Setup on Windows, macOS & Linux](https://youtu.be/hNvseTp1zlM?list=PLUdiy-8EikPI) | Install with one command, finish onboarding, and connect your agents |
+| 2 | `U2` | [Start Every Task With the Right Context & Rules](https://youtu.be/qENj9NGxHHs?list=PLUdiy-8EikPI) | Load stage-aware briefings, checklists, and recover after compaction |
+| 3 | `U3` | [Save Decisions, Learnings & Work Offline Safely](https://youtu.be/eY1A5zXsISs?list=PLUdiy-8EikPI) | Capture notes cleanly, block secrets, and sync offline queues |
+| 4 | `U4` | [Track Open Work & Switch AI Providers Mid-Task](https://youtu.be/y7BeuDWZ9ew?list=PLUdiy-8EikPI) | Manage open loops, leave handoffs, and replay 6-provider sessions |
+| 5 | `U5` | [Find Past Decisions, Preferences & Project Context Fast](https://youtu.be/StKlFzvnAoY?list=PLUdiy-8EikPI) | Search by meaning, inspect provenance, and manage private profile rules |
+| 6 | `U6` | [Understand Any Codebase Faster](https://youtu.be/iR6xl8AEiCo?list=PLUdiy-8EikPI) | Use semantic code search, callers/impact, impacted tests, and repo wikis |
+| 7 | `U7` | [Run Multiple AI Agents Together Safely](https://youtu.be/p_wnIQ6Jk50?list=PLUdiy-8EikPI) | Watch live sessions, message peers, and lock files across tools |
+| 8 | `U8` | [Share Team Skills & Keep Memory Clean Automatically](https://youtu.be/z6n_UVxF_iM?list=PLUdiy-8EikPI) | Sync skills across 5 tools, triage Inbox, and run Sleep with 30-day undo |
 
-| # | Code | Chapter |
-| --- | --- | --- |
-| 1 | `S1` | [The solo shell and signing in](https://youtu.be/a10-vYjMYv0?list=PLUdiy-8EikPI) |
-| 2 | `S2` | [Wiring agents and the 12 Recall tools](https://youtu.be/WZEc57RpkfM?list=PLUdiy-8EikPI) |
-| 3 | `S3` | [First success: `brain start` and a task packet](https://youtu.be/A5zmC7UjMdo?list=PLUdiy-8EikPI) |
-| 4 | `S4` | [Writing memory, outcomes, and the offline spool](https://youtu.be/FXr49syP3gs?list=PLUdiy-8EikPI) |
-| 5 | `S5` | [Loops, sleep, and agent handoff](https://youtu.be/r5GyGnUIAiE?list=PLUdiy-8EikPI) |
-| 6 | `S6` | [Inbox triage and governed decisions](https://youtu.be/iTRi_HKK8-c?list=PLUdiy-8EikPI) |
-| 7 | `S7` | [Banks, read sets, and hybrid search](https://youtu.be/4JPTEH-3gL4?list=PLUdiy-8EikPI) |
-| 8 | `S8` | [Memory quality, profile, and session history](https://youtu.be/Ktt8FnV8kmw?list=PLUdiy-8EikPI) |
-| 9 | `S9` | [Code intelligence: native index, daemon, and wiki](https://youtu.be/V8ruhDGA2mQ?list=PLUdiy-8EikPI) |
-| 10 | `S10` | [Cross-provider agent coordination](https://youtu.be/zEqgSfKWoF4?list=PLUdiy-8EikPI) |
+### Part 2: Self-Hosting & Team Operations (`O1`–`O3`)
 
-### Part 2: Operator & platform (`O1`–`O5`)
+| # | Code | Chapter | You'll learn how to |
+| --- | --- | --- | --- |
+| 9 | `O1` | [Team Server Setup, Sizing & Access Control](https://youtu.be/Nw3MNf0vmsU?list=PLUdiy-8EikPI) | Pick sizing tiers, add teammates, scope API keys, and read audit logs |
+| 10 | `O2` | [Connect Local & Cloud AI Providers & Control Spend](https://youtu.be/3Oz8XgqNTyg?list=PLUdiy-8EikPI) | Wire Ollama, LM Studio, Claude, Codex, Gemini, caps, and local usage |
+| 11 | `O3` | [Keep Recall Healthy, Backed Up & Up to Date](https://youtu.be/ByFUSREZ6CQ?list=PLUdiy-8EikPI) | Run `doctor --fix`, monitor live jobs/mirrors, back up, upgrade, uninstall |
 
-| # | Code | Chapter |
-| --- | --- | --- |
-| 11 | `O1` | [Deploying Recall and hardening cookie sessions](https://youtu.be/CKrRCLXCIOU?list=PLUdiy-8EikPI) |
-| 12 | `O2` | [People, API keys, and audit logs](https://youtu.be/IiHsOeQDKdY?list=PLUdiy-8EikPI) |
-| 13 | `O3` | [Providers, model roles, spend, and evals](https://youtu.be/OSR8xMMKZow?list=PLUdiy-8EikPI) |
-| 14 | `O4` | [System health, background jobs, and mirrors](https://youtu.be/Z7E07Ef8aLs?list=PLUdiy-8EikPI) |
-| 15 | `O5` | [Backups, upgrades, and incident recovery](https://youtu.be/hvXHZukUsd8?list=PLUdiy-8EikPI) |
+### Part 3: End-to-End Walkthrough (`W1`)
 
-### Part 3: Capstone (`C1`)
-
-| # | Code | Chapter |
-| --- | --- | --- |
-| 16 | `C1` | [Putting it all together: solo to operator end to end](https://youtu.be/xen4JQLEMx0?list=PLUdiy-8EikPI) |
+| # | Code | Chapter | You'll learn how to |
+| --- | --- | --- | --- |
+| 12 | `W1` | [Real-World Walkthrough: Start to Ship Across Two Agents](https://youtu.be/GbN-ltN6Oag?list=PLUdiy-8EikPI) | Complete one realistic bug fix end to end across two coding agents |
 
 </details>
 
-______________________________________________________________________
+---
+
+## Trust, privacy and numbers
+
+- **Local-first & private:** Uncommitted code stays on your workstation. CLI usage analytics stay host-local over a 90-day rolling window. Bundled `all-MiniLM-L6-v2` ONNX embeddings run offline with zero external API calls.
+- **Measured accuracy:** **91.0%** mean across 100 held-out LongMemEval-S questions with zero remote LLM calls at write time ([benchmark details](docs/benchmarks/2026-11-29-longmemeval.md)).
+- **Compact agent footprint:** 12 core MCP tools (`<= 2,500` tokens by default; conditional 13th `coord` tool when coordination is enabled).
+- **Verified releases:** SHA-256 checksums + Sigstore Cosign signatures on client archives (`SHA256SUMS.sigstore.json`). Docker containers run non-root with read-only root filesystems.
+- **Plain limits:**
+  - Coordination is **off by default** (enable via server config + `civyk-recall coord enforce on`; Codex also needs `/hooks` trust). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, etc.), not arbitrary shell redirects (`>`, `sed -i`, `cp`); pushes/deploys/migrations use `civyk-recall rule-check ask`.
+  - Direct MCP/CLI wiki generation works out of the box; automated background `wiki_refresh` synthesis requires the optional `--profile worker` container.
+  - Set `RECALL_MEMORY_AUTO_EMBED=false` only if you want lexical-only memory search; set `RECALL_SEED_DEFAULT_RULES=false` to start with an empty `global` bank.
+
+For full topology, security model, and sizing tables, see [docs/how-it-works.md](docs/how-it-works.md), [docs/architecture.md](docs/architecture.md), and [docs/operations.md](docs/operations.md).
+
+---
+
+## Documentation
+
+| Guide | Covers |
+| --- | --- |
+| [docs/install.md](docs/install.md) | Cross-OS install, onboarding, LAN HTTPS, remote access, uninstall |
+| [docs/how-it-works.md](docs/how-it-works.md) | Plain-language overview, containers, backups, FAQ |
+| [docs/mcp-tools.md](docs/mcp-tools.md) | The 12 core MCP tools (+ conditional `coord`) & CLI contracts |
+| [docs/commands.md](docs/commands.md) | Full CLI reference (`civyk-recall`, `brain`, server, models, daemon) |
+| [docs/coordination.md](docs/coordination.md) | Opt-in multi-agent messaging, file locks & hooks |
+| [docs/operations.md](docs/operations.md) | Self-hosting, sizing tiers, backups, upgrades, incident runbook |
+| [docs/default-rules/](docs/default-rules/README.md) | Starter global rules seeded on fresh installs |
+| [docs/benchmarks/](docs/benchmarks/2026-11-29-longmemeval.md) | Retrieval evaluation setup, scores & limits |
+
+---
 
 ## Licence
 
-Proprietary. Copyright Civyk. See [LICENSE](LICENSE).
-
-- **Personal, non-commercial use is free.** You may use the published binaries and images for personal, non-commercial purposes at no cost.
-- **Commercial use needs a commercial licence, priced per seat.** Any use by or for a business, including internal use, needs one. A seat is one person who uses civyk-recall, directly or through an AI agent acting for them.
-- **Commercial licensing:** open an issue in [civyk-official/civyk-recall](https://github.com/civyk-official/civyk-recall/issues) titled "Commercial licence".
-- No redistribution of modified binaries or images, no reverse engineering, no warranty.
-
-______________________________________________________________________
-
-## Feedback
-
-Trying civyk-recall across Claude Code, Codex, Antigravity, or other MCP agents? Please open an [evaluation report](https://github.com/civyk-official/civyk-recall/issues/new?template=evaluation.md) or browse [issues](https://github.com/civyk-official/civyk-recall/issues) to share where setup stopped or how leases fit your workflow.
+Civyk Recall is **proprietary software** (not open source). Personal, non-commercial use is free; commercial use requires a per-seat licence. See [LICENSE](LICENSE) for full terms, and open an issue for commercial licensing enquiries.
