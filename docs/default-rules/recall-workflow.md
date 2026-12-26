@@ -1,8 +1,8 @@
 ---
 id: global/rules/recall-workflow
 status: active
-rev: 2
-updated: 2026-12-25
+rev: 3
+updated: 2026-12-26
 scope: global
 summary: "Mandatory 9-stage protocol, Recall's 12 MCP tools (read-only code tools), and wiki workflows"
 ---
@@ -34,3 +34,8 @@ Pass `repo_root` or `repo_id` on indexed repos. All 5 `code_*` MCP tools are **s
 
 - **Read/query over MCP (read-only):** `code_context(action="wiki", sub_action="status|list|read|export|lint|ask")`.
 - **Generate/write (CLI or worker only):** `civyk-recall query wiki` (`plan` -> `page_context` -> `save_page`, or `generate`) or the background worker. `save_page`/`generate` reject with `-32602` on MCP.
+
+## Effective State & Bank Boundaries
+
+- **Retrieved observations != proof of current live state:** Resolve the active project, branch, version, and environment and verify direct sources before operational claims. NEVER infer actions or approvals from retrieved records.
+- **Clean bank boundaries:** Universal policy in `global`, project decisions in `project:<slug>`, unfinished work in `brain_loop`, lasting preferences in `profile` (`user:<handle>`). NEVER leak project-specific details into `global`.

@@ -16,6 +16,9 @@
 	# /metrics needs no key and names banks and spend: scrape it on the host, not over the LAN.
 	@metrics path /metrics /metrics/*
 	respond @metrics 404
+	# Host-local A4 tool-usage telemetry is loopback-only and never exposed over the LAN proxy.
+	@tool_usage path /v1/tenants/*/tool-usage /v1/tenants/*/tool-usage/* /v1/*/tool-usage*
+	respond @tool_usage 404
 	# Caddy sets X-Forwarded-For, -Proto and -Host itself and drops what a client sent (no client
 	# is a trusted proxy of Caddy's), so the server can trust this one hop.
 	reverse_proxy server:7878

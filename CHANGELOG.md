@@ -7,6 +7,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-26
+
+### Added
+
+- **Cross-OS 1-line installers & 5 client release targets.** Added `install.ps1` (Windows PowerShell, non-leaking function scope, `REG_EXPAND_SZ`-safe User PATH prepend) and `install.sh` (POSIX sh for macOS/Linux with `glibc >= 2.35` preflight, `fish`/`zsh`/`bash`/POSIX PATH persistence, and `/dev/tty` auto-onboard) with automatic SHA-256 verification, optional Sigstore Cosign verification (`-VerifyCosign` / `--verify-cosign`), and GitHub redirect fast-path latest resolution. Release archives now cover `windows-x64`, `macos-arm64`, `macos-x64`, `linux-x64`, and `linux-arm64` (built on Ubuntu 22.04: Ubuntu 22.04+, Debian 12+, Fedora 36+, RHEL 10+).
+- **One-click Web UI sign-in tickets (`ewt_*`).** Added single-use 60-second in-memory sign-in tickets (`POST /v1/auth/browser-sessions/ticket` -> `POST /v1/auth/browser-sessions/exchange`) so `civyk-recall onboard` can open the web UI already signed in via `/#ticket=...` (stripped immediately from the URL bar, never logged or emitted in `--json`).
+- **Guided, idempotent `civyk-recall onboard`.** Sets up either a local Docker Compose server stack (`~/.civyk/recall-server`, strictly separate from client `~/.civyk/memory`) with interactive sizing-tier selection (`solo`, `default`, `power`), live image pulls, optional `--worker` and `--lan-tls`, tuned `.env` preservation and Compose backups on re-run, same-host local enrollment, Docker Desktop start assistance, and WSL2 detection, or connects to an existing remote server (bare hostname normalization, saved-remote re-run default, credential reuse, auto-opened `/device?code=` approval), then registers the daemon service and wires detected coding agents. Supports `--non-interactive`, `--yes`, and `--json`.
+- **Cross-OS daemon user service & reboot auto-start.** Added `civyk-recall agent daemon install|start|stop|restart|status|uninstall [--data-dir <dir>] [--json]` supporting Windows Task Scheduler (`\civyk-recall-daemon` via `conhost.exe --headless`, cleaning up legacy `civyk-recall-agent-daemon`), macOS `launchd` (`dev.civyk.recall-daemon`), and Linux `systemd --user` (`civyk-recall-daemon.service`). Always passes `--daemon-idle-ms 0` so the daemon stays resident through slow Docker/server starts, and inspects Docker Desktop `AutoStart`, `systemctl is-enabled docker`, `loginctl Linger`, and Compose `restart: unless-stopped`.
+- **Lifecycle & diagnostics commands.**
+  - `civyk-recall doctor [--json] [--fix]` inspects 6 checks (`version_match`, `server_auth`, `daemon_service`, `boot_autostart`, `harnesses_and_schemas`, `local_brain`) and repairs common issues with `--fix` (while preserving `doctor check|verify|heartbeat|lock`).
+  - `civyk-recall upgrade [--version <tag>] [--verify-cosign] [--dry-run] [--json]` atomically swaps `civyk-recall`, `civyk-recall-daemon`, and the `brain` alias with SHA-256 verification, optional Cosign verification, and rollback on failure.
+  - `civyk-recall uninstall [--purge-data] [--purge-server] [--yes] [--dry-run] [--json]` removes binaries and services while preserving client data and local server volumes by default (Tier 2 `--purge-data`, Tier 3 `--purge-server`).
+- **Web UI First-Run Checklist.** Added a dismissible, RBAC-safe onboarding checklist on the Inbox screen backed by live SSE updates with zero new endpoints or polling.
+- **Keyless Cosign signing of release `SHA256SUMS`.** After publishing and removing `image-*.tar.gz` assets from a release, `publish-images.yml` strips those lines from `SHA256SUMS`, signs the final file keyless with Sigstore (`SHA256SUMS.sigstore.json`), and uploads both assets.
+- **Upgraded `v0.7.0` starter default rules (`rev: 3`, `coordination rev: 2`).** Added **Two-Profile Context Packets** (Execution/Handoff pointers + consumer verbatim-read-before-edit vs. fact-only Independent Review packets, with bounded intra-provider sub-agents skipping redundant multi-page `brain_start` re-drains while independent cross-provider peers still call `brain_start`) across `engineering-principles` and `coordination`, plus universal safeguards (no silent degradation, explicit resource caps, paid calls off by default, untrusted-text firewall, independent review for risky changes, live-state verification, effective-state verification, and clean bank boundaries).
+
+### Changed
+
+- **Canonical deploy security & cross-OS hardening.**
+  - `deploy/tls/Caddyfile` blocks host-local tool-usage routes (`@tool_usage`) with `404` over the LAN proxy so telemetry stays loopback-only.
+  - `deploy/docker-compose.yml` explicitly clears `RECALL_PROVIDER_SECRETS_READ_DIR: ""` on `jobs` and `worker` so only `server` holds the read-only view for in-process decision-model reranking while `worker` alone holds write access.
+  - `deploy/docker-compose.tls.yml` and `deploy/.env.example` document `COMPOSE_PATH_SEPARATOR=:` so `COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml` works identically on Windows, macOS, and Linux.
+- **Transactional multi-pass `setup` wiring.** Composes multiple managed instruction-file sections into a single receipted write per path while preserving pre-image backups, and refuses setup `--data-dir` inside a git worktree.
+
+### Fixed
+
+- **`/device?code=` query parameter handling.** Device approval links using `?code=` now prefill cleanly alongside `?user_code=`.
+- **Reliability & performance hardening (migration `0112`).** Added worker claim tokens (`jobs.claim_token`) to prevent stale worker commits, durable vector dirty flags (`code_vector_trees.vector_dirty` with partial index) for reliable incremental embedding retries, and wiki draft retry scheduling (`wiki_uploads.failed_page_ids`, `draft_retry_after`, `draft_retry_count`).
+
+### Upgrade notes
+
+- Migration `0112` runs automatically on startup (additive columns and partial index). Take a `pg_dump` backup before upgrading.
+- Re-sync your `deploy/` files with the updated `docker-compose.yml`, `docker-compose.tls.yml`, `tls/Caddyfile`, and `.env.example` (add `COMPOSE_PATH_SEPARATOR=:` if using the LAN TLS overlay on Windows).
+- Update clients with `civyk-recall upgrade` (or re-run `install.ps1` / `install.sh`), then run `civyk-recall doctor --fix` to register/refresh the always-resident daemon service and verify boot auto-start.
+
 ## [0.6.2] - 2026-12-26
 
 ### Added
@@ -381,5 +416,6 @@ First public release.
 - The separate code endpoint `/mcp/code`. Use the `code_*` tools on `/mcp`. The unlisted tools
   `code_symbols`, `code_changes` and `reindex` are still answered for one release.
 
-[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.0
 [0.1.0]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.1.0

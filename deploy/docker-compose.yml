@@ -139,12 +139,13 @@ services:
         required: true
     environment:
       RECALL_MODE: server
-      # It verifies no API key and serves no webhook: the pepper and the webhook secret in `.env`
-      # stay out of this process and its children (git, ssh, pg_dump).
+      # It verifies no API key, serves no webhook, and reads no provider secret: these stay out of
+      # this process and its children (git, ssh, pg_dump).
       RECALL_KEY_PEPPER: ""
       RECALL_KEY_PEPPER_FILE: ""
       RECALL_MIRROR_WEBHOOK_SECRET: ""
       RECALL_MIRROR_WEBHOOK_SECRET_FILE: ""
+      RECALL_PROVIDER_SECRETS_READ_DIR: ""
       RECALL_DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@${RECALL_DB_HOST:-postgres}:5432/recall
       RECALL_DATA_DIR: /var/lib/civyk-recall/data
       # Mirror pulls fetch with the same key as the server's pushes.
@@ -197,12 +198,13 @@ services:
         required: true
     environment:
       RECALL_MODE: server
-      # It verifies no API key and serves no webhook: the pepper and the webhook secret in `.env`
-      # stay out of this process and its children (the provider CLIs).
+      # It verifies no API key, serves no webhook, and uses the read-write provider secrets dir
+      # directly (never the server's read-only secret reader env var).
       RECALL_KEY_PEPPER: ""
       RECALL_KEY_PEPPER_FILE: ""
       RECALL_MIRROR_WEBHOOK_SECRET: ""
       RECALL_MIRROR_WEBHOOK_SECRET_FILE: ""
+      RECALL_PROVIDER_SECRETS_READ_DIR: ""
       RECALL_DATABASE_URL: postgres://recall:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@${RECALL_DB_HOST:-postgres}:5432/recall
       RECALL_DATA_DIR: /var/lib/civyk-recall/data
       RECALL_PROVIDER_SECRETS_DIR: /var/lib/civyk-recall/providers

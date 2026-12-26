@@ -65,10 +65,69 @@ avoid parallel-query shared-memory errors. `RECALL_POSTGRES_WORK_MEM` defaults t
 
 - The `server`, `jobs` and `worker` containers run as a non-root user (uid 10001) with a read-only root
   filesystem, a `tmpfs` at `/tmp`, no capabilities and `no-new-privileges`, under Docker's init.
+- `RECALL_PROVIDER_SECRETS_READ_DIR: ""` is explicitly cleared on `jobs` and `worker` so only
+  `server` holds the read-only view for in-process decision-model reranking while `worker` alone
+  holds write access (`RECALL_PROVIDER_SECRETS_DIR`).
+- Over the opt-in LAN HTTPS proxy (`docker-compose.tls.yml`, using `COMPOSE_PATH_SEPARATOR=:` so
+  `COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml` works on Windows, macOS, and Linux),
+  `tls/Caddyfile` blocks both `/metrics` and host-local `@tool_usage` routes with `404` so
+  telemetry stays loopback-only.
 - `pids_limit`, `mem_limit` and `cpus` bound every service.
 - On stop, the server answers `/readyz` with `503 shutting_down` for 2 s while it still serves,
   then drains the requests in flight for at most 20 s. A worker gives running jobs 20 s and hands
   the rest back to the queue. The services have a 30 s `stop_grace_period`.
+
+## Client daemon service, reboot auto-start, and `doctor`
+
+### Daemon user service (`agent daemon`)
+
+Manage `civyk-recall-daemon` as a user-level background service on every supported OS:
+
+```sh
+civyk-recall agent daemon install|start|stop|restart|status|uninstall [--data-dir <dir>] [--json]
+```
+
+| OS | Manager | Unit / Task | Notes |
+| --- | --- | --- | --- |
+| Windows | Task Scheduler | `\civyk-recall-daemon` | Launched via `conhost.exe --headless`; removes legacy `civyk-recall-agent-daemon` on `install`. Note: `conhost.exe --headless` masks the exit code so `LastTaskResult` stays `0`; check liveness with `agent daemon status` or `civyk-recall doctor` |
+| macOS | `launchd` | `dev.civyk.recall-daemon` | User LaunchAgent |
+| Linux | `systemd --user` | `civyk-recall-daemon.service` | Graceful fallback when no user DBus session is active |
+
+Every generated service manifest passes `--daemon-idle-ms 0` so the daemon stays resident through
+slow Docker or server startups instead of self-exiting after 10 minutes of idle time.
+
+### Boot and reboot auto-start verification
+
+For unattended startup after a host reboot, verify each layer:
+
+- **Docker engine:** confirm Docker Desktop `AutoStart` is enabled on Windows/macOS, or
+  `systemctl is-enabled docker` reports `enabled` on Linux.
+- **Compose services:** `postgres`, `server`, `jobs`, `worker`, and `caddy` all declare
+  `restart: unless-stopped`.
+- **Linux headless user service:** enable lingering (`loginctl enable-linger "$USER"`) and verify
+  `loginctl show-user "$USER" -p Linger` reports `Linger=yes` so the `systemd --user` daemon unit
+  starts at boot without an interactive login.
+
+### Diagnostics (`civyk-recall doctor`)
+
+```sh
+civyk-recall doctor [--json] [--fix] [--data-dir <dir>] [--stack-dir <dir>] [--home <dir>]
+```
+
+Inspects 6 checks in one pass:
+
+1. `version_match` — CLI and daemon version/commit match.
+2. `server_auth` — saved credentials, `/readyz` (including degraded causes), and `whoami`.
+3. `daemon_service` — service registration, liveness, `spool_dead`, and legacy duplicate tasks.
+4. `boot_autostart` — Compose `restart: unless-stopped`, Docker Desktop `AutoStart` / Linux
+   `systemctl is-enabled docker`, and `loginctl Linger`.
+5. `harnesses_and_schemas` — wired AI harnesses and cached tool schemas.
+6. `local_brain` — optional `CIVYK_BRAIN` check when set.
+
+Pass `--fix` to register/restart the daemon service, remove any legacy duplicate Windows task, and
+refresh stale harness wiring or cached tool schemas. Pass `--json` for structured output
+(`status`, `checks[]`, `boot_autostart`, `fixes_applied[]`). Exits `0` on `ok`/`warn` and `1` on
+`fail`.
 
 ## Cross-agent coordination
 
@@ -203,15 +262,18 @@ install.
    If the server's log reports a lock timeout for 0094, nothing of it was applied: start the server
    again. Every tenant that already holds data is marked `governed` and behaves as before.
 
-   Migrations `0108` (`0108_coord_v2_identity_lifecycle.sql`, Coordination v2 identity/lifecycle) and
-   `0109–0111` (v0.6.2 audit fixes, retention, and SSE/cache support) run automatically on startup
-   and require no manual SQL steps. Take a backup before upgrading.
+   Migrations `0108` (`0108_coord_v2_identity_lifecycle.sql`, Coordination v2 identity/lifecycle),
+   `0109–0111` (audit fixes, retention, and SSE/cache support), and `0112` (worker claim tokens,
+   durable vector dirty flags, and wiki draft retry scheduling) run automatically on startup and
+   require no manual SQL steps. Take a backup before upgrading.
 5. Read the server's start-up log for `NOTICE` lines from the migrations:
    `docker compose logs server`.
-6. With the LAN HTTPS proxy on, recreate it so it reads its current Caddyfile:
+6. With the LAN HTTPS proxy on, recreate it so it reads its current Caddyfile (including the
+   `@tool_usage` 404 block):
    `docker compose up -d --no-deps --force-recreate caddy`.
 7. Check that `/readyz` answers `ready` and the tenant status shows no new cause.
-8. Install the Windows client of the same release on each developer machine.
+8. Update each client with `civyk-recall upgrade` (or re-run `install.ps1` / `install.sh`), then
+   run `civyk-recall doctor --fix` to refresh the daemon service and verify boot auto-start.
 
 ## Downgrade or rollback
 

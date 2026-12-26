@@ -1,16 +1,28 @@
 # Installation
 
-This page takes you from nothing to agents using civyk-recall: the server on a Docker host, the
-Windows client on a developer machine, the machine's sign-in and the agent wiring. Settings are
-in [Configuration](configuration.md); running the server day to day is in
-[Operations](operations.md).
+This page takes you from nothing to agents using civyk-recall across **Windows, macOS, and Linux**:
+the 1-line installer and guided `civyk-recall onboard` wizard, sizing tiers, LAN HTTPS, manual
+fallback, upgrades, and uninstall. Settings are in [Configuration](configuration.md); running the
+server day to day is in [Operations](operations.md).
 
 ## Requirements
 
 | Where | Needs |
 | --- | --- |
 | Server host | Docker with Compose 2.24 or later. See the recommended sizing tiers below; `mem_limit` values are non-reserved ceilings |
-| Developer machine | Windows x64; git; the coding agents you want to connect |
+| Developer machine | One of the 5 supported client targets below; git; the coding agents you want to connect |
+
+### Supported client platforms
+
+| Platform | Release archive | Notes |
+| --- | --- | --- |
+| `windows-x64` | `civyk-recall-v<ver>-x86_64-pc-windows-gnu.zip` | Also publishes bare `civyk-recall.exe` / `civyk-recall-daemon.exe` |
+| `macos-arm64` | `civyk-recall-v<ver>-aarch64-apple-darwin.tar.gz` | Apple Silicon; quarantine attribute cleared by `install.sh` |
+| `macos-x64` | `civyk-recall-v<ver>-x86_64-apple-darwin.tar.gz` | Intel Macs; quarantine attribute cleared by `install.sh` |
+| `linux-x64` | `civyk-recall-v<ver>-x86_64-unknown-linux-gnu.tar.gz` | Built on Ubuntu 22.04 (`glibc 2.35+`: Ubuntu 22.04+, Debian 12+, Fedora 36+, RHEL 10+) |
+| `linux-arm64` | `civyk-recall-v<ver>-aarch64-unknown-linux-gnu.tar.gz` | Built on Ubuntu 22.04 (`glibc 2.35+`: Ubuntu 22.04+, Debian 12+, Fedora 36+, RHEL 10+) |
+
+On **Windows with WSL2**, use the Linux binaries above inside WSL. If Docker Desktop already runs the server on Windows, connect WSL to it with `civyk-recall onboard --mode remote --server http://127.0.0.1:7878` (or run a standalone stack inside WSL with Docker Desktop WSL integration / Docker Engine).
 
 ### Recommended Docker sizing
 
@@ -21,6 +33,78 @@ in [Configuration](configuration.md); running the server day to day is in
 | **Solo minimal** | 1–5 repos | `1.5g–2g` / `1–2` / `512m` | `1g` / `1–2` | `1g–1.5g` / `1` | off |
 | **Recommended default** | 5–20 repos | `2g` / `2` / `512m` | `2g` / `2` | `2g` / `1–2` | `2g–4g` / `2` |
 | **Power / small team** | 20–50 repos | `4g–5g` / `2–4` / `1g` | `2g` / `2` | `2g` / `2` | `4g` / `2` |
+
+## Quick install (recommended)
+
+### 1. Run the 1-line installer
+
+The installer detects your OS and CPU architecture (checking `glibc >= 2.35` on Linux and rejecting `musl`), downloads the matching archive and
+`SHA256SUMS`, verifies SHA-256 checksums automatically, installs `civyk-recall`,
+`civyk-recall-daemon`, and the `brain` alias, updates `PATH` (preserving `REG_EXPAND_SZ` and prepending on Windows; persisting for `fish`, `zsh`, `bash`, and POSIX `sh` on macOS/Linux), and launches `civyk-recall onboard` automatically in interactive terminals (including `curl ... | sh` via `/dev/tty` when stdout is a TTY; non-interactive runs print `civyk-recall onboard`).
+
+**Windows (PowerShell):**
+
+```powershell
+irm https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.ps1 | iex
+```
+
+**macOS / Linux (POSIX sh):**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.sh | sh
+```
+
+To verify `SHA256SUMS` cryptographically with [cosign](https://docs.sigstore.dev/cosign/) before
+extracting, run the downloaded script with `-VerifyCosign` (Windows) or `--verify-cosign`
+(macOS/Linux):
+
+```powershell
+# Windows
+iex "& { $(irm https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.ps1) } -VerifyCosign"
+```
+
+```sh
+# macOS / Linux
+curl -fsSL https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.sh | sh -s -- --verify-cosign
+```
+
+Useful installer flags: `-Version <tag>` / `--version <tag>`, `-InstallDir <dir>` /
+`--install-dir <dir>`, `-NoOnboard` / `--no-onboard`, `-NoAlias` / `--no-alias`, `-NoPath` /
+`--no-path`.
+
+### 2. Walk through `civyk-recall onboard`
+
+`civyk-recall onboard` is idempotent — re-run it anytime to inspect, update, or repair your setup.
+
+- **Local Docker server (`--mode local`):**
+  1. Checks Docker first — offers to start Docker Desktop on Windows/macOS, prints the [Docker download link](https://docs.docker.com/get-docker/) if missing, and prints exact `docker` group guidance on Linux permission errors.
+  2. Writes the canonical Compose stack into `~/.civyk/recall-server` (kept strictly separate from
+     client data in `~/.civyk/memory` so purging client data never deletes server secrets or
+     volumes). On re-runs, preserves tuned `.env` values and backs up modified Compose/Caddy files.
+  3. On fresh interactive installs, prompts you to pick one of the 3 sizing tiers (`--tier solo|default|power`, recommending `default`), optional `--worker` profile, and optional `--lan-tls` (`--tls-host <host>`).
+  4. Pulls images with live progress, starts the stack, waits for `/readyz`, and completes **automatic local enrollment** (Option A auth): mints the initial admin key inside the stack directory and enrolls this machine via RFC 8628 without manual copy-paste.
+  5. Offers a **one-click Web UI sign-in** link (`/#ticket=<single-use-token>`) so your browser opens already signed in (never logged or printed in `--json`).
+  6. Registers the cross-OS daemon user service with `--daemon-idle-ms 0` and checks reboot auto-start (`AutoStart` / `systemctl is-enabled docker` / `loginctl Linger`).
+  7. Wires detected coding agents (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf) with rollback receipts and prints concise next steps. If no supported agent is installed yet, onboarding succeeds with an informational note.
+- **Existing or remote server (`--mode remote --server https://recall.lan`):**
+  1. Accepts bare hostnames (`recall.lan` normalizes to `https://recall.lan`; loopback defaults to `http://`). Re-running `onboard` defaults to your saved remote server and skips device login when saved credentials are still valid.
+  2. When login is needed, prints a verification code and link (`/device?code=XXXX-YYYY` — also accepts `?user_code=`) and opens your browser automatically in interactive terminals.
+  3. Registers the daemon service and wires your coding agents (skips local Docker boot checks in remote mode).
+
+**Non-interactive examples:**
+
+```sh
+civyk-recall onboard --mode local --tier default --yes --non-interactive --json
+civyk-recall onboard --mode remote --server https://recall.lan --non-interactive
+```
+
+When you first open the web UI, the **First-Run Checklist** on Inbox tracks checkout connection,
+indexed repositories, shared banks, and optional provider/Sleep setup live over SSE.
+
+## Manual fallback
+
+Use the steps below if you prefer to deploy the server and client binaries manually instead of
+using `install.ps1` / `install.sh` and `onboard`.
 
 ## 1. Start the server
 
@@ -107,37 +191,38 @@ To run exactly the image you verified, pin it by digest in `.env`:
 `RECALL_IMAGE=ghcr.io/civyk-official/civyk-recall-server@sha256:<digest>` (and
 `RECALL_WORKER_IMAGE` for the worker).
 
-## 2. Install the Windows client
+## 2. Install the client manually
 
-The client is two files: `civyk-recall.exe`, the command line, and `civyk-recall-daemon.exe`, the
+The client is two executables: `civyk-recall`, the command line, and `civyk-recall-daemon`, the
 local daemon that indexes your working trees. They must sit in the same folder.
 
-1. Download them and `SHA256SUMS` from the same release as your server images on the
+1. Download the archive for your platform ([table above](#supported-client-platforms)),
+   `SHA256SUMS`, and optionally `SHA256SUMS.sigstore.json` from the same release on the
    [Releases](https://github.com/civyk-official/civyk-recall/releases) page.
-2. Verify them in PowerShell, in the download folder:
+2. Verify checksums (and optionally Cosign):
 
    ```powershell
-   $sums = Get-Content .\SHA256SUMS
-   foreach ($f in 'civyk-recall.exe', 'civyk-recall-daemon.exe') {
-     $h = (Get-FileHash ".\$f" -Algorithm SHA256).Hash.ToLower()
-     if ($sums | Where-Object { $_ -match "^$h\s+\*?(\S*/)?$([regex]::Escape($f))$" }) { "OK $f" }
-     else { throw "SHA-256 mismatch: $f" }
-   }
+   # Windows (PowerShell)
+   $archive = "civyk-recall-v<ver>-x86_64-pc-windows-gnu.zip"
+   $h = (Get-FileHash ".\$archive" -Algorithm SHA256).Hash.ToLower()
+   if (Get-Content .\SHA256SUMS | Where-Object { $_ -match "^$h\s+\*?$archive$" }) { "OK $archive" }
+   else { throw "SHA-256 mismatch: $archive" }
    ```
 
-   In Git Bash, `sha256sum -c SHA256SUMS --ignore-missing` checks the files whose names match.
-3. Move both files to a folder on your `PATH`, for example:
-
-   ```powershell
-   $bin = "$env:LOCALAPPDATA\civyk-recall\bin"
-   New-Item -ItemType Directory -Force $bin | Out-Null
-   Move-Item .\civyk-recall.exe, .\civyk-recall-daemon.exe $bin
-   [Environment]::SetEnvironmentVariable('Path', "$([Environment]::GetEnvironmentVariable('Path','User'));$bin", 'User')
+   ```sh
+   # macOS / Linux
+   sha256sum -c SHA256SUMS --ignore-missing   # or: shasum -a 256 -c SHA256SUMS --ignore-missing
+   cosign verify-blob SHA256SUMS \
+     --bundle SHA256SUMS.sigstore.json \
+     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+     --certificate-identity-regexp '^https://github.com/civyk-official/civyk-recall/.github/workflows/publish-images.yml@'
    ```
 
-   Open a new terminal and check `civyk-recall --version`. It prints the version and the commit
-   the binary was built from.
-4. Optional: the same executable answers as `brain` when installed under that name.
+3. Extract both binaries to a folder on `PATH` (for example `%LOCALAPPDATA%\civyk-recall\bin` on
+   Windows or `~/.local/bin` on macOS/Linux). On macOS, clear Gatekeeper quarantine once:
+   `xattr -d com.apple.quarantine ~/.local/bin/civyk-recall ~/.local/bin/civyk-recall-daemon`.
+   Verify with `civyk-recall --version`.
+4. Optional: the same executable answers as `brain` when symlinked/copied under that name.
    `civyk-recall install --alias` prints the plan for a `brain` command beside it.
 
 ## 3. Sign the machine in
@@ -253,12 +338,17 @@ it. The stack ships an opt-in Caddy proxy with its own internal CA, which needs 
 2. Add to `.env`:
 
    ```sh
-   COMPOSE_FILE=docker-compose.yml;docker-compose.tls.yml   # ':' instead of ';' on Linux and macOS
+   COMPOSE_PATH_SEPARATOR=:
+   COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml
    RECALL_TLS_HOST=recall.lan
    # Only for a port other than 443:
    # RECALL_TLS_PUBLISH=0.0.0.0:8443
    # RECALL_PUBLIC_URL=https://recall.lan:8443
    ```
+
+   Setting `COMPOSE_PATH_SEPARATOR=:` keeps `COMPOSE_FILE` portable across Windows, macOS, and
+   Linux (without it, Windows uses `;`). The shipped `tls/Caddyfile` blocks `/metrics` and host-local
+   `@tool_usage` routes with `404` so neither is exposed over the LAN.
 
 3. `docker compose up -d`. The server is then held to `127.0.0.1:7878` for the host's own agents,
    and Caddy is the one LAN listener.
@@ -272,8 +362,10 @@ it. The stack ships an opt-in Caddy proxy with its own internal CA, which needs 
 
 5. Copy the CA's root certificate out (a public certificate, not a secret):
    `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./recall-lan-root.crt`.
-6. On each client, trust the root once, for example on Windows for the current user:
-   `Import-Certificate -FilePath recall-lan-root.crt -CertStoreLocation Cert:\CurrentUser\Root`.
+6. On each client, trust the root once:
+   - **Windows (current user):** `Import-Certificate -FilePath recall-lan-root.crt -CertStoreLocation Cert:\CurrentUser\Root`
+   - **macOS:** `sudo security add-trusted-cert -d -r trustRoot -k /Library/Keychains/System.keychain recall-lan-root.crt`
+   - **Debian / Ubuntu:** `sudo cp recall-lan-root.crt /usr/local/share/ca-certificates/ && sudo update-ca-certificates`
 7. On each client, sign in with `civyk-recall agent login --server https://recall.lan` and wire
    its agents as in step 4.
 
@@ -283,10 +375,31 @@ an address untrusted clients can connect from. The proxy must overwrite `X-Forwa
 `X-Forwarded-Host` and `X-Forwarded-Proto` on every request. Do not expose `/metrics` beyond the
 host: it needs no key.
 
+## Upgrade
+
+Update the client binaries atomically (verifies SHA-256 checksums, stops the daemon before
+swapping, refreshes the owned `brain` alias and existing agent wiring, skips work cleanly when
+already up to date, prints exact server upgrade steps if your local `RECALL_TAG` lags behind, and
+rolls back automatically on failure):
+
+```sh
+civyk-recall upgrade --dry-run          # preview version and verify download
+civyk-recall upgrade --verify-cosign    # also verify SHA256SUMS.sigstore.json
+```
+
+For server upgrades and database backups, see [Operations](operations.md#upgrade).
+
 ## Uninstall
 
-- On a developer machine: `civyk-recall init --rollback` in each wired project (and for home-scoped
-  agents), `civyk-recall agent logout` (revokes the machine's key on the server and removes it
-  locally), then delete the binaries and `%USERPROFILE%\.civyk\memory`.
-- On the server host: take a final backup ([Backup and restore](backup-restore.md)), then
-  `docker compose down`. `docker compose down -v` also deletes every volume, and with it all data.
+`civyk-recall uninstall` runs safely in 3 tiers (always verifies target paths are real
+directories, never symlinks or Windows junctions):
+
+| Tier | Command | Removes | Preserves |
+| --- | --- | --- | --- |
+| **Tier 1 (default)** | `civyk-recall uninstall` | Daemon service, Recall agent wiring (strips only Recall-owned entries on drift; aborts before deleting binaries if rollback fails), agent logout, installed binaries, `PATH` entry | Client data (`~/.civyk/memory`), local Docker stack (`~/.civyk/recall-server`), Docker volumes |
+| **Tier 2** | `civyk-recall uninstall --purge-data` | Tier 1 + client data directory | Local Docker stack and volumes |
+| **Tier 3** | `civyk-recall uninstall --purge-server --yes` | Tier 1 + `docker compose down -v` and Recall-managed stack files only (preserves unrelated files in adopted directories) | Client data (add `--purge-data` to remove both) |
+
+Preview any tier with `--dry-run` (add `--json` for machine-readable output). For a manual server
+stack, take a final backup ([Backup and restore](backup-restore.md)), then run `docker compose
+down` (`-v` deletes all volumes and data).

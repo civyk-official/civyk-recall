@@ -4,12 +4,19 @@
 # attaches them to a release of this repository as `image-<name>.tar.gz` archives, beside the
 # client binaries and SHA256SUMS. On publication this workflow loads each archive, pushes it to
 # ghcr.io/<owner>/civyk-recall-<name> under the release tag and `latest`, signs it by digest with
-# Sigstore keyless signing (the identity is this workflow) and removes the archives from the
-# release. It needs no secret: GITHUB_TOKEN writes this repository's packages, and the signing
-# certificate comes from the workflow's OIDC token. Actions minutes are free for public repositories.
+# Sigstore keyless signing (the identity is this workflow), removes the archives from the release,
+# strips them from SHA256SUMS, and signs the final SHA256SUMS keyless as SHA256SUMS.sigstore.json.
+# It needs no secret: GITHUB_TOKEN writes this repository's packages, and the signing certificate
+# comes from the workflow's OIDC token. Actions minutes are free for public repositories.
 #
 # Verify an image:
 #   cosign verify ghcr.io/civyk-official/civyk-recall-server:<tag> \
+#     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+#     --certificate-identity-regexp '^https://github.com/civyk-official/civyk-recall/.github/workflows/publish-images.yml@'
+#
+# Verify SHA256SUMS:
+#   cosign verify-blob SHA256SUMS \
+#     --bundle SHA256SUMS.sigstore.json \
 #     --certificate-oidc-issuer https://token.actions.githubusercontent.com \
 #     --certificate-identity-regexp '^https://github.com/civyk-official/civyk-recall/.github/workflows/publish-images.yml@'
 name: Publish images
@@ -77,8 +84,20 @@ jobs:
             echo "$name: $target@$digest" >> "$GITHUB_STEP_SUMMARY"
           done
 
+      - name: Strip image archives from SHA256SUMS, sign, and upload
+        run: |
+          grep -Ev ' \*?image-[a-z0-9_-]+\.tar\.gz$' SHA256SUMS > SHA256SUMS.final
+          test -s SHA256SUMS.final
+          mv SHA256SUMS.final SHA256SUMS
+          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
+          gh release upload "$TAG" SHA256SUMS SHA256SUMS.sigstore.json -R "$GITHUB_REPOSITORY" --clobber
+
       - name: Remove the archives from the release
         run: |
           for archive in images/image-*.tar.gz; do
             gh release delete-asset "$TAG" "$(basename "$archive")" -R "$GITHUB_REPOSITORY" --yes
           done
+
+      - name: Promote release to latest
+        run: |
+          gh release edit "$TAG" -R "$GITHUB_REPOSITORY" --latest

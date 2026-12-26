@@ -13,7 +13,7 @@ With coordination enabled, agents working at the same time can message each othe
 
 [Quick start](#quick-start) · [How it works](#how-it-works) · [Provider support](#provider-support) · [Architecture](#architecture) · [Benchmarks](#benchmarks) · [Docs](#documentation) · [Tutorials](#video-tutorials) · [Licence](#licence)
 
-Run the server with Docker Compose. The CLI and local indexer require **Windows x64**. Recall is proprietary. Personal, non-commercial use is free. Commercial use requires a [paid licence per seat](LICENSE).
+Run the server with Docker Compose. The CLI and local indexer support **Windows x64, macOS (arm64/x64), and Linux (x64/arm64, glibc 2.35+)**. Recall is proprietary. Personal, non-commercial use is free. Commercial use requires a [paid licence per seat](LICENSE).
 
 [![Video: Watch 72s Overview](https://img.shields.io/badge/Video-72s_Overview_(1440p)-ff0000.svg)](https://youtu.be/0Z-z9DWzRdA?list=PLUdiy-8EikPI)
 
@@ -48,7 +48,7 @@ Imagine you’re fixing a bug that causes a payment to be retried twice.
 ## What runs on one server
 
 - **Shared memory.** Recall stores decisions, known fixes and open tasks in PostgreSQL with pgvector. Project and global memory work immediately. Fresh installs include [starter global rules](docs/default-rules/README.md) out of the box (`RECALL_SEED_DEFAULT_RULES=false` to start empty). Teams can mirror governed records to Git. A [Hot Handoff](docs/commands.md#brain-handoff) uses fewer than 250 tokens. Optional automatic consolidation includes 30-day undo.
-- **Code search and documentation.** A Windows daemon uses Tree-sitter to index [11 programming languages](docs/how-it-works.md#the-code-index). The bundled ONNX model supports semantic search without an external embedding API. Uncommitted changes stay on your machine. The server can use uploaded indexes of committed code.
+- **Code search and documentation.** A local daemon (`civyk-recall-daemon`, managed across Windows, macOS, and Linux) uses Tree-sitter to index [11 programming languages](docs/how-it-works.md#the-code-index). The bundled ONNX model supports semantic search without an external embedding API. Uncommitted changes stay on your machine. The server can use uploaded indexes of committed code.
 - **Agent coordination.** Time-limited reservations cover files, branches, deployments and migrations, backed by Coordination v2 identity/lifecycle and a real-time SSE EventBus. Review conflicts in the Inbox and active reservations in Health. Treat incoming peer messages as untrusted data.
 - **One interface for agents.** The [12 core MCP tools](docs/mcp-tools.md) use at most 2,500 tokens for their descriptions. When `RECALL_COORDINATION_ENABLED=true`, `/mcp` also exposes a conditional 13th `coord` tool (solo default stays strict 12 tools, 0 extra schema overhead).
 - **Web console.** Review decisions, browse sessions and explore code with real-time SSE updates. The local usage view shows 90 days of CLI activity on the host machine.
@@ -56,7 +56,7 @@ Imagine you’re fixing a bug that causes a payment to be retried twice.
 > [!IMPORTANT]
 > **Limits and requirements to know up front**
 >
-> - **Platform:** The server runs anywhere Docker with Compose 2.24+ does; the local CLI and code-index daemon run on **Windows x64 only**.
+> - **Platform:** The server runs anywhere Docker with Compose 2.24+ does; the local CLI and code-index daemon run on **Windows x64, macOS (arm64/x64), and Linux (x64/arm64, glibc 2.35+)**.
 > - **Licence:** Proprietary — free for personal, non-commercial use; commercial use needs a per-seat licence ([Licence](#licence)). **Not open source.**
 > - **Coordination opt-in & hook boundary:** Off by default (`RECALL_COORDINATION_ENABLED=true` + `civyk-recall coord enforce on`; Codex also requires trusting hooks with `/hooks`). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`), **not shell commands** (`>`, `sed -i`, `cp`); branch pushes, deploys, and migrations are enforced by `civyk-recall rule-check ask`. An explicit high-risk `PreToolUse` stage gate can also be enabled via `RECALL_STAGE_GATE=on`.
 > - **Optional model worker & memory auto-embed:** Agents can plan, generate, and check repository wiki pages directly via MCP/CLI; automated background `wiki_refresh` synthesis, clustering, and provider-backed Sleep synthesis require `--profile worker` and a signed-in provider (paid calls disabled until opted in with caps). Published Compose images pre-seed `all-MiniLM-L6-v2` offline (`RECALL_MODEL_DOWNLOAD=false`), and `RECALL_MEMORY_AUTO_EMBED` defaults to hybrid recall (`true`) when bank embeddings exist unless explicitly set lexical-only (`false`).
@@ -65,61 +65,41 @@ ______________________________________________________________________
 
 ## Quick start
 
-You need Docker with Compose 2.24+ on the server host and a Windows x64 developer machine. Full walkthrough (LAN HTTPS, multi-machine setup, code daemon details): [Installation](docs/install.md).
+Install the CLI and run the guided onboarding wizard. It downloads the right release archive for your OS and CPU, verifies SHA-256 checksums automatically (add `-VerifyCosign` / `--verify-cosign` for Sigstore verification), checks `glibc >= 2.35` on Linux (Ubuntu 22.04+, Debian 12+, Fedora 36+, RHEL 10+), and installs `civyk-recall`, `civyk-recall-daemon`, and the `brain` alias. It automatically launches `civyk-recall onboard` in interactive terminals (including `curl ... | sh` via `/dev/tty` when stdout is a TTY; pass `-NoOnboard` / `--no-onboard` to skip).
 
-### 1. Start the server
+### 1. Install and onboard
 
-```sh
-mkdir civyk-recall && cd civyk-recall
-# Download docker-compose.yml and .env.example from deploy/ in this repository, then:
-cp .env.example .env
-# Edit .env: set RECALL_TAG to a release tag, and POSTGRES_PASSWORD and RECALL_KEY_PEPPER
-# to two values from: openssl rand -hex 32
-docker compose pull
-docker compose up -d
-curl http://127.0.0.1:7878/readyz
-```
-
-This starts `postgres` (pinned by digest), `server`, and `jobs` (background queue + readiness probe, metrics snapshots, daily backups) from `ghcr.io/civyk-official/civyk-recall-server`. Add `--profile worker` to run `ghcr.io/civyk-official/civyk-recall-worker` for optional model passes. By default it binds `127.0.0.1:7878` only ([remote access setup](docs/install.md#reach-the-server-from-other-machines)).
-
-Issue the first admin key (printed once), then open `http://127.0.0.1:7878/` and sign in with tenant `default`:
-
-```sh
-docker compose exec -T server civyk-recall-server keys create > admin.key
-```
-
-### 2. Install the Windows client
-
-1. Download `civyk-recall.exe`, `civyk-recall-daemon.exe`, and `SHA256SUMS` from [GitHub Releases](https://github.com/civyk-official/civyk-recall/releases) matching your server release tag.
-2. Verify checksums in PowerShell:
-
-   ```powershell
-   $sums = Get-Content .\SHA256SUMS
-   foreach ($f in 'civyk-recall.exe', 'civyk-recall-daemon.exe') {
-     $h = (Get-FileHash ".\$f" -Algorithm SHA256).Hash.ToLower()
-     if ($sums | Where-Object { $_ -match "^$h\s+\*?(\S*/)?$([regex]::Escape($f))$" }) { "OK $f" }
-     else { throw "SHA-256 mismatch: $f" }
-   }
-   ```
-
-3. Put both executables in a folder on `PATH` (e.g. `%LOCALAPPDATA%\civyk-recall\bin`) and verify: `civyk-recall --version`.
-
-### 3. Sign the machine in and wire your agents
+**Windows (PowerShell):**
 
 ```powershell
-civyk-recall agent login --server http://127.0.0.1:7878
-# Open the printed /device link, sign in to the web UI, and approve the code.
-
-cd C:\path\to\your\project
-civyk-recall setup                                         # discovers installed agents, configures MCP with --rollback receipts
-civyk-recall init --agent claude --plan                    # prints hook/instruction plan and sha256
-civyk-recall init --agent claude --apply --approved-hash <sha256>
+irm https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.ps1 | iex
 ```
 
-`setup` configures the unified `civyk-recall` MCP entry (`brain mcp`, using your machine's saved sign-in so no API key is written into agent files) with `--rollback` support; `init` adds repository instructions and user-global hooks (for Claude Code, `~/.claude/settings.json`, including debounced `Stop`/`SubagentStop` chunked turn upserts, avoiding duplicate project-level firing). Restart your agent and ask it to call `brain_start`.
+**macOS / Linux:**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/civyk-official/civyk-recall/main/install.sh | sh
+```
+
+`civyk-recall onboard` is idempotent and walks you through:
+
+1. **Local Docker stack or remote server:** spins up a local Compose stack (`~/.civyk/recall-server` with `solo`, `default`, or `power` sizing tiers and optional `--worker` / `--lan-tls`) with automatic local enrollment, or connects to an existing server via `/device?code=` browser approval.
+2. **Always-resident daemon & reboot auto-start:** registers the user daemon service (`Task Scheduler`, `launchd`, or `systemd --user`) with `--daemon-idle-ms 0` alongside Compose `restart: unless-stopped`, and checks Docker auto-start settings.
+3. **Agent wiring:** configures installed coding agents (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf) with unified MCP (`civyk-recall mcp`) and rollback receipts.
+
+Full walkthrough (sizing tiers, LAN HTTPS, optional Cosign check, manual fallback): [Installation](docs/install.md).
+
+### 2. Everyday lifecycle commands
+
+```sh
+civyk-recall doctor             # check version, auth, daemon, boot auto-start, and harness wiring
+civyk-recall doctor --fix       # repair common issues and refresh the daemon/harness wiring
+civyk-recall upgrade            # atomic self-update with SHA-256 (add --verify-cosign) and rollback
+civyk-recall uninstall          # remove binaries/service while keeping data & server volumes
+```
 
 - **Zero-setup first notes:** Once signed in, notes written inside a repository folder auto-create a shared `project:<folder>` bank on the server (notes elsewhere go to `global`, preferences stay private in `user:<handle>`). No bank setup or git repository is required. Hybrid compact `search` (`explain=false`, `limit=20`) runs by default when bank embeddings exist.
-- **Turning on cross-agent coordination:** `init` also wires hooks for Claude Code (`~/.claude/settings.json`), Codex CLI, and Antigravity (inactive until enabled). Set `RECALL_COORDINATION_ENABLED=true` on the server (which also enables the conditional 13th `coord` MCP tool) and run `civyk-recall coord enforce on` per machine (and run `/hooks` in Codex to approve). See [Cross-agent coordination](docs/coordination.md).
+- **Turning on cross-agent coordination:** `onboard` / `setup` / `init` also wire hooks for Claude Code (`~/.claude/settings.json`), Codex CLI, and Antigravity (inactive until enabled). Set `RECALL_COORDINATION_ENABLED=true` on the server (which also enables the conditional 13th `coord` MCP tool) and run `civyk-recall coord enforce on` per machine (and run `/hooks` in Codex to approve). See [Cross-agent coordination](docs/coordination.md).
 
 ______________________________________________________________________
 
@@ -127,7 +107,7 @@ ______________________________________________________________________
 
 ```mermaid
 flowchart LR
-  subgraph dev["Developer machine (Windows)"]
+  subgraph dev["Developer machine (Windows / macOS / Linux)"]
     agent["AI coding agent<br/>(Claude Code, Codex, Antigravity, Cursor, ...)"]
     shim["brain mcp<br/>(12-tool stdio shim)"]
     cli["civyk-recall CLI<br/>(also: brain)"]
@@ -174,7 +154,16 @@ cosign verify ghcr.io/civyk-official/civyk-recall-server:<tag> \
   --certificate-identity-regexp '^https://github.com/civyk-official/civyk-recall/.github/workflows/publish-images.yml@'
 ```
 
-Use `civyk-recall-worker:<tag>` the same way for the worker image. Details: [Security model](docs/security.md). To report a vulnerability, open an issue in this repository asking for a private contact without posting vulnerability details.
+Use `civyk-recall-worker:<tag>` the same way for the worker image. Release checksums are also signed keyless with Sigstore:
+
+```sh
+cosign verify-blob SHA256SUMS \
+  --bundle SHA256SUMS.sigstore.json \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity-regexp '^https://github.com/civyk-official/civyk-recall/.github/workflows/publish-images.yml@'
+```
+
+Details: [Security model](docs/security.md). To report a vulnerability, open an issue in this repository asking for a private contact without posting vulnerability details.
 
 ______________________________________________________________________
 
@@ -251,7 +240,7 @@ ______________________________________________________________________
 | Document | What it covers |
 | --- | --- |
 | [How it works](docs/how-it-works.md) | The containers, banks and read sets, governed banks, retrieval, the code index, how agents connect |
-| [Installation](docs/install.md) | Server, Windows client, sign-in, agent wiring, HTTPS for other machines, uninstall |
+| [Installation](docs/install.md) | Cross-OS 1-liners, `onboard`, manual setup, LAN HTTPS, `upgrade`, `uninstall` |
 | [Cross-agent coordination](docs/coordination.md) | What coordination gives agents, the two steps to turn it on, wiring, limits and a walkthrough |
 | [Commands](docs/commands.md) | `civyk-recall`, the memory verbs, `civyk-recall-server`, `civyk-recall-models`, `civyk-recall-daemon` |
 | [MCP tools](docs/mcp-tools.md) | The `civyk-recall` MCP server, every tool and its parameters, protocol versions, limits |

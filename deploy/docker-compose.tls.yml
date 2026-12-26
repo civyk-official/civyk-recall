@@ -1,7 +1,9 @@
 # Opt-in LAN HTTPS (docs/install.md "Reach the server from other machines"): a Caddy reverse proxy
 # with its internal CA in front of the server. Turn it on with, in .env:
-#   COMPOSE_FILE=docker-compose.yml;docker-compose.tls.yml   (use ':' instead of ';' on Linux and macOS)
+#   COMPOSE_PATH_SEPARATOR=:
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.tls.yml
 #   RECALL_TLS_HOST=recall.lan                               (the name clients open; one host name)
+# Without COMPOSE_PATH_SEPARATOR=:, Windows uses ';' instead of ':' in COMPOSE_FILE.
 # The server publishes 127.0.0.1:7878 only (RECALL_PUBLISH is overridden), for this machine's own
 # agents. The proxy is the one LAN listener; it reaches the server over the `edge` network, from a
 # fixed address that the server trusts for X-Forwarded-For. Needs Compose 2.24 or later.
