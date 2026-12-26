@@ -25,6 +25,11 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_PROVIDER_PROXY` | empty | Egress proxy for the provider CLIs, passed to them as `HTTPS_PROXY` |
 | `RECALL_SERVER_MEMORY`, `RECALL_SERVER_CPUS` | `2g`, `2` | Limits of the server |
 | `RECALL_POSTGRES_MEMORY`, `RECALL_POSTGRES_CPUS` | `2g`, `2` | Limits of Postgres (and ParadeDB) |
+| `RECALL_POSTGRES_SHM_SIZE` | `512m` | Postgres `/dev/shm` size (avoids parallel-query shared memory errors) |
+| `RECALL_POSTGRES_SHARED_BUFFERS` | `512MB` | Postgres `shared_buffers` (scale to ~25% of `RECALL_POSTGRES_MEMORY`) |
+| `RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE` | `1536MB` | Postgres `effective_cache_size` (scale to ~75% of `RECALL_POSTGRES_MEMORY`) |
+| `RECALL_POSTGRES_WORK_MEM` | `16MB` | Postgres `work_mem` per sort/hash operation |
+| `RECALL_POSTGRES_MAINTENANCE_WORK_MEM` | `64MB` | Postgres `maintenance_work_mem` for index builds and vacuum |
 | `RECALL_JOBS_MEMORY`, `RECALL_JOBS_CPUS` | `2g`, `1` | Limits of `jobs` (including the ops schedule) |
 | `RECALL_WORKER_MEMORY`, `RECALL_WORKER_CPUS` | `4g`, `2` | Limits of `worker` |
 | `RECALL_TLS_HOST`, `RECALL_TLS_PUBLISH` | none, `0.0.0.0:443` | The LAN HTTPS proxy's host name and published address (`docker-compose.tls.yml`) |
@@ -43,9 +48,9 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_MIGRATE_ON_START` | `true` | `true`, `false` | Apply pending migrations at start |
 | `RECALL_MIRROR_WEBHOOK_SECRET` (or `_FILE`) | unset | text | HMAC secret of the push webhook `POST /v1/tenants/{tenant}/mirror/webhook`; unset turns the webhook off |
 | `RECALL_MODEL_DOWNLOAD` | `false` | `true`, `false` | Download the local `all-MiniLM-L6-v2` ONNX model if missing (`deploy/compose.yaml` images already pre-seed it offline) |
-| `RECALL_MEMORY_AUTO_EMBED` | `false` | `true`, `false`, `1`, `0` | Auto-embed memory `search` queries on the server when `channels` is omitted (off keeps omitted-channel recall exact + lexical; explicit `channels=["semantic"]` embeds whenever the model is present) |
+| `RECALL_MEMORY_AUTO_EMBED` | `true` | `true`, `false`, `1`, `0` | Auto-embed memory `search` queries on the server when `channels` is omitted so hybrid recall runs by default whenever bank embeddings exist (set `false` for explicitly lexical-only defaults; explicit `channels=["semantic"]` embeds whenever the model is present) |
 | `RECALL_SEED_DEFAULT_RULES` | `true` | `true`, `false`, `1`, `0` | Seed [generic starter rules](default-rules/README.md) (`global/rules/core`, `conduct_md`, and 5 topic cards) when provisioning a fresh `database_first` tenant's `global` bank on first use. Set `false` to keep `global` empty; existing and governed brains are never touched |
-| `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination: the `/coord` routes and UI panels. Off by default; turning it on is the first of [two steps](coordination.md#turn-it-on-two-steps). Any other value stops the server at start |
+| `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination: the `/coord` routes, conditional 13th `coord` MCP tool, SSE updates, and UI panels. Off by default; turning it on is the first of [two steps](coordination.md#turn-it-on-two-steps). Any other value stops the server at start |
 | `RUST_LOG` | `info` | tracing filter | Log filter; logs go to standard error |
 
 ### Limits
@@ -61,7 +66,7 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_MCP_MAX_SESSIONS` | `1024` | 1 to 100000 | Live MCP sessions in all |
 | `RECALL_MCP_SESSIONS_PER_KEY` | `64` | 1 to 10000 | Live MCP sessions of one key |
 | `RECALL_MCP_SESSION_IDLE_SECS` | `3600` | 60 to 604800 | An MCP session unused this long is dropped |
-| `RECALL_MCP_INTERACTIVE_DEADLINE_MS` | `3000` | 100 to 60000 | How long a routed interactive tool waits for the agent before the server's fallback answers |
+| `RECALL_MCP_INTERACTIVE_DEADLINE_MS` | `10000` | 100 to 60000 | How long a routed interactive tool waits for the agent before the server's fallback answers |
 | `RECALL_MCP_LONG_DEADLINE_SECS` | `60` | 1 to 3600 | The same for slow tools |
 | `RECALL_MCP_REQUEST_TIMEOUT_SECS` | 65 s | 2 to 7200 | Request timeout of `/mcp` and the routed tool routes |
 | `RECALL_ROUTE_START_WAIT_SECS` | `60` | 0 to 600 | After a start, how long a routed call waits for an agent to reconnect |
@@ -166,6 +171,7 @@ Read by `civyk-recall` and `civyk-recall-daemon` on a developer machine.
 | `RECALL_SESSION_HISTORY` | on | `off` turns the session-history writer off |
 | `RECALL_SESSION_USAGE` | on | `off` stops the scan of Claude Code and Codex transcript folders for usage numbers (tokens, times, the repository; no session text) |
 | `RECALL_COORD_HOOKS` | on | `off`, `0` or `false` turns the [coordination](coordination.md) hooks off silently |
+| `RECALL_STAGE_GATE` | inherited (`coord enforce on`), else off | `on`/`1`/`true` enables the local `<1 ms` high-risk `PreToolUse` stage gate explicitly (zero HTTP calls; also enabled by `<data-dir>/stage-gate`); `off`/`0`/`false` disables it |
 | `RECALL_COORD_SESSION_TOKEN` | the stored token | The coordination session token for `coord` commands, when it is not in the file `coord heartbeat` stored |
 | `RECALL_COORD_SESSION_ID` | none | The session id the coordination hooks and `rule-check` use when their input names none |
 | `RECALL_COORD_FENCING_TOKEN` | none | The fencing token `rule-check ask` uses when `--fencing-token` is not given |

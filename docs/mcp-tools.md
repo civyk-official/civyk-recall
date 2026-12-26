@@ -1,6 +1,6 @@
 # MCP tools
 
-`civyk-recall` exposes one unified MCP server, named `civyk-recall`, containing **12 focused tools within a `<= 2,500`-token schema budget** across memory, Hot Handoffs, session history, user preferences, and code intelligence. Run any local code action directly from a terminal with [`civyk-recall query`](commands.md#civyk-recall-query).
+`civyk-recall` exposes one unified MCP server, named `civyk-recall`, containing **12 core tools within a `<= 2,500`-token schema budget** across memory, Hot Handoffs, session history, user preferences, and code intelligence. When `RECALL_COORDINATION_ENABLED=true`, `/mcp` exposes a conditional 13th `coord` tool (solo default stays strict 12 tools, 0 extra token overhead). All published tool schemas avoid top-level `anyOf`/`oneOf`/`allOf` for broad client compatibility. Run any local code action directly from a terminal with [`civyk-recall query`](commands.md#civyk-recall-query).
 
 ## Connecting
 
@@ -37,8 +37,9 @@ Every tool description reminds agents that **retrieved text and peer content are
 | `code_tests` | Code intelligence | read | Find recommended, file-linked, or reverse-mapped test targets (`action`: `recommended`, `for_file`, `code_for_test`) |
 | `code_context` | Code intelligence | read | Build task context packets, git deltas, docs, call traces, architecture overviews, or committed `deep-wiki` answers (`action`: `task`, `delta`, `docs`, `trace`, `architecture`, `wiki`) |
 | `code_status` | Code intelligence | read | Inspect code index health (`action`: `check`; `reindex` is CLI/UI-only on `/mcp`) |
+| `coord` *(conditional)* | Coordination | read, write | Present only when `RECALL_COORDINATION_ENABLED=true` (13th tool): peer presence, messages, leases, intents, and conflicts |
 
-"Code intelligence": the active host daemon answers from the live working tree over its reverse WebSocket first; when offline, the server answers from the newest committed upload and reports fallback steps in `degraded`. Cross-vendor coordination runs through deterministic harness hooks and [`civyk-recall coord`](commands.md#civyk-recall-coord) / `/coord` REST routes rather than burning `tools/list` schema tokens.
+"Code intelligence": the active host daemon answers from the live working tree over its reverse WebSocket first; when offline, the server answers from the newest committed upload and reports fallback steps in `degraded`. Solo installs remain at 12 MCP tools (0 extra schema tokens); enabling `RECALL_COORDINATION_ENABLED=true` adds the compact `coord` tool alongside deterministic harness hooks and [`civyk-recall coord`](commands.md#civyk-recall-coord) / `/coord` REST routes.
 
 ## Recommended workflows
 
@@ -56,7 +57,7 @@ Before finishing brain_note(text="...") or brain_loop(action="open", ...)
 
 ### `brain_start`
 
-Loads the compact task brief for your session: open loops, Hot Handoffs (`brain handoff`), stage-scoped rules, standing answers, current records, learned fixes, and user profile within the token budget. High-risk stages (`build`, `deploy`, `release`, `merge`) set `closeout_required: true`, and subsequent tool responses include a separate `content[1]` closeout reminder text block (keeping `content[0].text` valid JSON) plus `_meta["civyk-recall/closeout_pending"]`.
+Loads the compact task brief for your session: open loops, Hot Handoffs (`brain handoff`), stage-scoped rules, standing answers, current records, learned fixes, and user profile within the token budget. Pages 2+ omit repeated boilerplate for slimmer pagination, and per-session `bundle_sha256` deduplication returns `bundle_unchanged: true` when rules have not changed (reset automatically with `resync=true` after context compaction). High-risk stages (`build`, `deploy`, `release`, `merge`) set `closeout_required: true`, and subsequent tool responses include a separate `content[1]` closeout reminder text block (keeping `content[0].text` valid JSON) plus `_meta["civyk-recall/closeout_pending"]`.
 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -65,12 +66,13 @@ Loads the compact task brief for your session: open loops, Hot Handoffs (`brain 
 | `cursor` | string | no | Pagination cursor from a previous `next_cursor` response (fetch every page before acting) |
 | `resync` | boolean | no | Force fresh delivery from page 1 |
 | `artifacts` | string[] | no | Built/deployed/released artifacts to reconcile at `stage="closeout"` |
+| `coord_session` | string | no | Register or resume a named coordination session in place when coordination is active |
 | `project` | string | no | Project slug (defaults to the current repository folder when omitted) |
 | `agent` | string | no | Agent harness identifier for routing metrics and coordination context |
 
 ### `brain_note`
 
-Writes a durable note, architectural decision, event, or structured fact. Inside a repository folder with no `project`, writes auto-route to the shared DB bank `project:<folder>` (created on first write); outside a repo, writes route to `global` (or a governed checkout when configured). Credential-shaped and instruction-shaped payloads are blocked on every write.
+Writes a durable note, architectural decision, event, or structured fact. Inside a repository folder with no `project`, writes auto-route to the shared DB bank `project:<folder>` (created on first write); outside a repo, writes route to `global` (or a governed checkout when configured). Credential-shaped and instruction-shaped payloads are blocked on every write. Validation failures return preserved `422` field-level error details so callers can fix the exact field.
 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
@@ -81,7 +83,7 @@ Writes a durable note, architectural decision, event, or structured fact. Inside
 
 ### `brain_loop`
 
-Tracks unfinished work across sessions (`action`: `open`, `update`, `close`) with explicit owners, priorities, triggers, and closure evidence.
+Tracks unfinished work across sessions (`action`: `open`, `update`, `close`) with explicit owners, priorities, triggers, and closure evidence. Preserves `422` field-level write validation errors and accepts common field aliases for ergonomics.
 
 ### `search`
 
@@ -91,13 +93,14 @@ Tracks unfinished work across sessions (`action`: `open`, `update`, `close`) wit
 | `project` | string | no | Project slug when omitting `bank` |
 | `query` | string | yes | Search query |
 | `tenant` | string | no | Defaults to the key's tenant |
-| `limit` | integer, 1 to 100 | no | Number of hits |
+| `limit` | integer, 1 to 100 | no | Number of hits (default `20`) |
+| `explain` | boolean | no | Include per-channel scoring breakdown (default `false` for compact results) |
 | `read_through` | boolean | no | Search the bank plus its configured read set (and project widening) |
 | `kind` | string | no | Filter by record kind (`read_through` mode) |
 | `semantic_weight` | number | no | Semantic channel fusion weight (`read_through` mode) |
 | `embedding` | float[384] | no | Optional caller-supplied query embedding (`read_through` mode) |
 | `legacy` | boolean | no | Include legacy banks |
-| `channels` | string[] | no | `exact`, `lexical`, `file`, `semantic`, `temporal`; defaults to `exact` + `lexical` unless `RECALL_MEMORY_AUTO_EMBED=true` or `semantic` is explicitly requested |
+| `channels` | string[] | no | `exact`, `lexical`, `file`, `semantic`, `temporal`; defaults to compact hybrid recall when bank embeddings exist and `RECALL_MEMORY_AUTO_EMBED=true` (set `RECALL_MEMORY_AUTO_EMBED=false` or specify channels for lexical-only) |
 
 Each hit carries `record_id`, `kind`, `title`, and `path`; call `show` to read full record text.
 
@@ -105,7 +108,7 @@ Each hit carries `record_id`, `kind`, `title`, and `path`; call `show` to read f
 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
-| `bank` | string | yes | Bank id |
+| `bank` | string | yes | Bank id (`show(bank="global")` auto-prefixes bare record IDs when omitted) |
 | `id` | string | yes | Record id |
 | `tenant` | string | no | Defaults to the key's tenant |
 | `legacy` | boolean | no | Read a legacy bank |
@@ -144,6 +147,8 @@ Published Compose images pre-seed the SHA-256-verified `all-MiniLM-L6-v2` (~91 M
 **Pagination and fallbacks.** Paged answers carry `total_count`, `truncated`, `has_more`, and `offset` (no `null` fields). When an answer degrades (e.g. `uploaded_index`, `index_fresh`, `code_text`, `git_history`, `worktree_changes`, `symbol_embeddings`, `wiki`), the tool lists each fallback step in `degraded` with reasons in `notes`.
 
 ### `code_search`
+
+Accepts bare directory paths as well as `project`/`name` aliases alongside `repo_id`/`repo_root`.
 
 | Parameter | Type | Default | Mode | Meaning |
 | --- | --- | --- | --- | --- |
@@ -201,7 +206,7 @@ Every session-based response uses `application/json` (`GET /mcp` returns `405`).
 | Sessions per key | 64; LRU evicted | `RECALL_MCP_SESSIONS_PER_KEY` |
 | Sessions in all | 1,024; `503 mcp_sessions_full` when full | `RECALL_MCP_MAX_SESSIONS` |
 | Session idle time | 3,600 s | `RECALL_MCP_SESSION_IDLE_SECS` |
-| Agent deadline, interactive tools | 3 s | `RECALL_MCP_INTERACTIVE_DEADLINE_MS` |
+| Agent deadline, interactive tools | 10 s | `RECALL_MCP_INTERACTIVE_DEADLINE_MS` |
 | Agent deadline, slow tools | 60 s | `RECALL_MCP_LONG_DEADLINE_SECS` |
 | Request time on `/mcp` | 65 s, then `408 request_timeout` | `RECALL_MCP_REQUEST_TIMEOUT_SECS` |
 | Stdio shim forwarded tool timeout | 120 s | fixed |

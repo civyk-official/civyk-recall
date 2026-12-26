@@ -9,8 +9,18 @@ in [Configuration](configuration.md); running the server day to day is in
 
 | Where | Needs |
 | --- | --- |
-| Server host | Docker with Compose 2.24 or later. The default container memory limits add up to 6 GB (`postgres`, `server`, and `jobs` 2 GB each), plus 4 GB for the optional `worker`; lower them with the `RECALL_*_MEMORY` settings |
+| Server host | Docker with Compose 2.24 or later. See the recommended sizing tiers below; `mem_limit` values are non-reserved ceilings |
 | Developer machine | Windows x64; git; the coding agents you want to connect |
+
+### Recommended Docker sizing
+
+`worker` is optional (`--profile worker`), and container `mem_limit` settings are ceilings rather than reserved RAM. Tune them in `.env` (`RECALL_*_MEMORY`, `RECALL_*_CPUS`, `RECALL_POSTGRES_*`; full guidance in [Operations](operations.md#recommended-docker-sizing)):
+
+| Tier | Workload | `postgres` (`mem` / `cpu` / `shm`) | `server` (`mem` / `cpu`) | `jobs` (`mem` / `cpu`) | `worker` (optional) |
+| --- | --- | --- | --- | --- | --- |
+| **Solo minimal** | 1–5 repos | `1.5g–2g` / `1–2` / `512m` | `1g` / `1–2` | `1g–1.5g` / `1` | off |
+| **Recommended default** | 5–20 repos | `2g` / `2` / `512m` | `2g` / `2` | `2g` / `1–2` | `2g–4g` / `2` |
+| **Power / small team** | 20–50 repos | `4g–5g` / `2–4` / `1g` | `2g` / `2` | `2g` / `2` | `4g` / `2` |
 
 ## 1. Start the server
 
@@ -46,9 +56,9 @@ in [Configuration](configuration.md); running the server day to day is in
    starts once the server is healthy and runs background work plus the ops schedule.
 5. Local semantic ONNX embeddings (`all-MiniLM-L6-v2`, ~91 MB SHA-256 verified) are already pre-seeded
    offline inside the published Compose images (`RECALL_MODEL_DOWNLOAD=false`), so semantic code search
-   and explicit `channels=["semantic"]` memory queries work out of the box. Set
-   `RECALL_MEMORY_AUTO_EMBED=true` if you also want omitted-channel memory `search` queries embedded
-   automatically (or `RECALL_MODEL_DOWNLOAD=true` on non-preseeded builds).
+   and hybrid memory `search` (`RECALL_MEMORY_AUTO_EMBED=true` by default when bank embeddings exist)
+   work out of the box. Set `RECALL_MEMORY_AUTO_EMBED=false` for lexical-only defaults (or
+   `RECALL_MODEL_DOWNLOAD=true` on non-preseeded builds).
 6. Issue the first admin key. It is printed once, alone on standard output:
 
    ```sh
@@ -169,13 +179,17 @@ civyk-recall init --agent claude --apply --approved-hash <sha256>
   analytics strictly host-local over a 90-day rolling window.
 - `brain skills sync` keeps `SKILL.md` skills synchronized across Claude Code, Codex CLI, Gemini CLI,
   Antigravity, and Cursor.
-- For Claude Code, `init` also adds session-history hooks to the project's
-  `.claude/settings.local.json` (leave them out with `--no-session-history`). Add that file to
-  `.gitignore` if git does not ignore it.
-- For Claude Code, Codex and Antigravity, `init` also wires the hooks of
+- For Claude Code, `init` wires session-history hooks — including debounced `Stop`/`SubagentStop`
+  chunked turn upserts — into user-global `~/.claude/settings.json` to avoid duplicate firing across
+  project folders (leave them out with `--no-session-history`).
+- If the server is temporarily unreachable, queued writes wait in the offline spool; inspect or
+  manage dead-lettered items with `civyk-recall agent spool archive|retry` (see [Commands](commands.md#civyk-recall-agent-spool-status--drain--archive--retry--pending-list--dead-list--dead-clear)).
+- For Claude Code (`~/.claude/settings.json`), Codex and Antigravity, `init` also wires the hooks of
   [cross-agent coordination](coordination.md#wire-the-agents) (leave them out with
   `--no-coord-hooks`). They do nothing until coordination is turned on: the server needs
-  `RECALL_COORDINATION_ENABLED=true`, then each machine runs `civyk-recall coord enforce on`.
+  `RECALL_COORDINATION_ENABLED=true` (which also exposes the conditional 13th `coord` MCP tool),
+  then each machine runs `civyk-recall coord enforce on`. An explicit high-risk `PreToolUse` stage
+  gate can also be enabled with `RECALL_STAGE_GATE=on`.
 - **Codex runs new hooks only after you approve them.** Start Codex, type `/hooks` and trust the
   `civyk-recall hook coord` entries. `init` never writes that approval, and `civyk-recall coord
   enforce status` names the hooks still waiting.

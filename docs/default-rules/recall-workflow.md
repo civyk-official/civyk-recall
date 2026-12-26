@@ -12,7 +12,7 @@ summary: "Mandatory 9-stage protocol, Recall's 12 MCP tools (read-only code tool
 
 1. **Start:** Call `brain_start(task="...", stage="read|plan|implement|verify|build|deploy|release|merge|closeout")` before acting.
 2. **Paginate:** If `next_cursor != null`, fetch every remaining page (`cursor=...`) before acting — never skip rules.
-3. **Escalate:** Re-call `brain_start` whenever work moves to a higher risk stage (`plan` -> `implement` -> `build` -> `deploy`).
+3. **Escalate:** Re-call `brain_start` on every new task, peer handoff pickup, stage escalation (`plan` -> `implement` -> `build` -> `deploy`), and post-compaction resume.
 4. **Closeout:** High-risk stages (`build`, `deploy`, `release`, `merge`) set `closeout_required: true`. Call `brain_start(stage="closeout", artifacts=[...])` before replying.
 5. **Persist:** Save durable decisions/fixes with `brain_note` and open follow-ups with `brain_loop` before finishing. Use `profile` for lasting user preferences only (never secrets, identity data, procedures, or task progress).
 
@@ -20,7 +20,7 @@ summary: "Mandatory 9-stage protocol, Recall's 12 MCP tools (read-only code tool
 
 ## Recall Tools vs Built-in Tools (12 MCP Tools)
 
-Pass `repo_root` or `repo_id` on indexed repos. All 5 `code_*` MCP tools are **strictly read-only**:
+Pass `repo_root` or `repo_id` on indexed repos. All 5 `code_*` MCP tools are **strictly read-only**. When `RECALL_COORDINATION_ENABLED=true`, `/mcp` also exposes 1 compact 13th `coord` tool (solo default stays 12 tools, 0 token overhead):
 
 | Need | Preferred tool | Built-in wins when |
 |---|---|---|

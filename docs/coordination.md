@@ -6,7 +6,10 @@ two start a deploy. Cross-agent coordination gives them a shared view of who is 
 claim a resource, and a way to talk, across Claude Code, Codex and Antigravity.
 
 It is **off by default** and needs two steps to turn on (below). Until both are done, nothing in
-this page happens and your agents behave as they did before.
+this page happens and your agents behave as they did before. In `v0.6.0–v0.6.2`, coordination runs on
+Coordination v2 (`0108_coord_v2_identity_lifecycle.sql`) with a real-time SSE EventBus across the web
+UI and `/coord` routes, a conditional 13th `coord` MCP tool when `RECALL_COORDINATION_ENABLED=true`,
+and a lock fast-path.
 
 ## What it gives
 
@@ -59,7 +62,7 @@ civyk-recall init --agent claude --agent codex --agent antigravity --apply --app
 
 | Agent | Where the hooks go | Events |
 | --- | --- | --- |
-| Claude Code | the project's `.claude/settings.local.json` | session start, prompt submit, pre-tool-use (`Bash`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`), session end |
+| Claude Code | user-global `~/.claude/settings.json` | session start, prompt submit, pre-tool-use (`Bash`, `Edit`, `Write`, `MultiEdit`, `NotebookEdit`), debounced `Stop`/`SubagentStop` turn upserts, session end |
 | Codex | `~/.codex/config.toml` | session start, prompt submit, pre-tool-use |
 | Antigravity | `~/.gemini/config/hooks.json`, under `civyk-recall-coord` | session start, pre-invocation, pre-tool-use. Antigravity's `Stop` is never used: it fires on every turn, not when the session ends |
 
@@ -147,9 +150,10 @@ Claude Code and Codex) wired as above with `coord enforce on` run and Codex's ho
    $ civyk-recall coord msg ack --message <message id> --session B
    ```
 
-   B's next prompt also shows that a message is waiting. `watch` polls for up to a minute by
-   default (`--timeout` changes it, 5 to 300 s) and ends as soon as an unread message, an open
-   conflict or a lease change shows up.
+   B's next prompt also shows that a message is waiting. `watch` subscribes over SSE with
+   `Last-Event-ID` reconnect (falling back to polling when needed) for up to a minute by default
+   (`--timeout` changes it, 5 to 300 s) and ends as soon as an unread message, an open conflict or a
+   lease change shows up.
 6. **Let go.** `civyk-recall coord lease release --resource "paths:<repo_id>:src/**" --session A`.
    Ending A's session releases its leases as well. B can now edit under `src/`.
 
@@ -157,9 +161,10 @@ Open the **Health** page to see the Coordination panel while a lease is held.
 
 ## Upgrading
 
-Coordination arrives in migrations 0091, 0092 and 0093, which run when the server starts even while
-coordination is off. See [Operations](operations.md#upgrade) for what each one does and how to roll
-back.
+Coordination arrives in migrations 0091, 0092 and 0093, and Coordination v2 identity/lifecycle
+hardening arrives in migration `0108_coord_v2_identity_lifecycle.sql`, which run when the server
+starts even while coordination is off. See [Operations](operations.md#upgrade) for what each one
+does and how to roll back.
 
 ## Reference
 

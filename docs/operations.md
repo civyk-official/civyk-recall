@@ -44,6 +44,23 @@ Every process logs to standard error, filtered by `RUST_LOG` (default `info`): r
 is kept, so a proxy's id flows through. Problem bodies carry it as `request_id`, and job rows store
 it. Quote the id when you trace a failed call.
 
+## Recommended Docker sizing
+
+`worker` is optional (`--profile worker`), and container `mem_limit` values are ceilings, not
+reserved RAM. Configure overrides in `.env`:
+
+| Tier | Workload | `postgres` (`mem` / `cpu` / `shm`) | `server` (`mem` / `cpu`) | `jobs` (`mem` / `cpu`) | `worker` (optional) |
+| --- | --- | --- | --- | --- | --- |
+| **Solo minimal** | 1–5 repos | `1.5g–2g` / `1–2` / `512m` | `1g` / `1–2` | `1g–1.5g` / `1` | off |
+| **Recommended default** | 5–20 repos | `2g` / `2` / `512m` | `2g` / `2` | `2g` / `1–2` | `2g–4g` / `2` |
+| **Power / small team** | 20–50 repos | `4g–5g` / `2–4` / `1g` | `2g` / `2` | `2g` / `2` | `4g` / `2` |
+
+**Postgres tuning guidance.** Scale `RECALL_POSTGRES_SHARED_BUFFERS` to ~25% of
+`RECALL_POSTGRES_MEMORY` and `RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE` to ~75% (defaults: `512MB` and
+`1536MB` for the 2 GB tier). Keep `RECALL_POSTGRES_SHM_SIZE` at `512m` (`1g` for the power tier) to
+avoid parallel-query shared-memory errors. `RECALL_POSTGRES_WORK_MEM` defaults to `16MB` and
+`RECALL_POSTGRES_MAINTENANCE_WORK_MEM` to `64MB`.
+
 ## Container hardening
 
 - The `server`, `jobs` and `worker` containers run as a non-root user (uid 10001) with a read-only root
@@ -77,6 +94,10 @@ each other. It is off by default and takes two steps.
 - **Turn it off.** Set `RECALL_COORDINATION_ENABLED=false` and recreate the server: the routes go
   quiet and a machine that is opted in finds coordination off and carries on without it. To stop
   one machine, `civyk-recall coord enforce off`, or set `RECALL_COORD_HOOKS=off` for the hooks only.
+- **Stage gate & rule dedupe.** `RECALL_STAGE_GATE=on` (or `<data-dir>/stage-gate`) enables a `<1 ms`
+  local high-risk `PreToolUse` stage gate with zero HTTP calls (also inherited from `coord enforce on`).
+  `brain_start` tracks `bundle_sha256` per session (`bundle_unchanged: true` when unchanged) and
+  triggers `resync=true` automatically after context compaction.
 - **Fails closed.** A machine that has opted in refuses a push, deploy or migration check when the
   server cannot be asked (an outage, a timeout, a 5xx) or answers without a plain `enabled`. If the
   server is down and you must go on, run `civyk-recall coord enforce off` on that machine and
@@ -181,6 +202,10 @@ install.
    stack (`docker compose up -d`, so no old server holds those tables), after the backup of step 1.
    If the server's log reports a lock timeout for 0094, nothing of it was applied: start the server
    again. Every tenant that already holds data is marked `governed` and behaves as before.
+
+   Migrations `0108` (`0108_coord_v2_identity_lifecycle.sql`, Coordination v2 identity/lifecycle) and
+   `0109–0111` (v0.6.2 audit fixes, retention, and SSE/cache support) run automatically on startup
+   and require no manual SQL steps. Take a backup before upgrading.
 5. Read the server's start-up log for `NOTICE` lines from the migrations:
    `docker compose logs server`.
 6. With the LAN HTTPS proxy on, recreate it so it reads its current Caddyfile:
@@ -268,8 +293,9 @@ indexes on text columns can return wrong results until they are rebuilt.
 | yearly, or on a suspected leak | Rotate the governed banks' deploy key |
 
 Retention runs by itself: the `retention` job (hourly by default) and the probe and backup
-pruning. Session history is kept 180 days by default; an admin reads and sets it with
-`GET` and `PUT /v1/tenants/{t}/sessions/retention` (`{"days": N}`).
+pruning, including pruning `>30d` `job:%` withdrawn `wiki_refresh` rows, full-loop vector GC, and
+delta caching for `git_mirror_flush`. Session history is kept 180 days by default; an admin reads
+and sets it with `GET` and `PUT /v1/tenants/{t}/sessions/retention` (`{"days": N}`).
 
 ## Incident runbook
 
@@ -288,6 +314,9 @@ Start with `GET /readyz` and `GET /v1/tenants/{t}/status`.
 | `mirror_drift` | The latest drift check found git and the rows differ, or found credential-shaped text | Read the report before trusting the mirror; fix the source, then `mirror rebuild` |
 | `backup_failing` | The latest scheduled backup failed | Read `docker compose logs jobs`; usual causes: the `backups` volume is full, or `RECALL_PG_TIMEOUT_SECS` is too short |
 | `backup_stale` | No scheduled backup succeeded within two periods | Check that `jobs` runs and read its log |
+| `wiki_draft_failure` | A bank's latest `wiki_refresh` job within `dead_letter_window` ended with `partial_draft_failure` or `draft_error` | Inspect the job error and worker CLI budget/auth; rerun `wiki_refresh` after fixing |
+| `provider_circuit_open` | An enabled provider has an open circuit (`degraded_retry`, `auth_required`, or `quota_cooldown`) | Check the Providers screen and sign-in/quota state; wait out cooldown or re-authenticate |
+| `session_history_stale` | An active `coord_sessions` row older than 30 minutes has no `session_history` update for its user in the last 30 minutes | Confirm global `~/.claude/settings.json` hooks (incl. debounced `Stop`/`SubagentStop`) are wired and `civyk-recall agent status` is healthy |
 | `status_unavailable` | The checks failed or took longer than 2 s | The database is slow or failing; look for `health.read_failed` in the server log |
 
 ### Other failures
@@ -304,4 +333,5 @@ Start with `GET /readyz` and `GET /v1/tenants/{t}/status`.
 | Results marked degraded with paid off | A model pass took its fallback because paid calls are off | Expected while paid is off |
 | A process exits at start naming a setting | A value is outside its range | Fix it ([Configuration](configuration.md)) |
 | A new version fails at start with "previously applied but is missing" | The image is older than the schema | Run a version at least as new as the schema, or roll back by restore |
-| A write printed `state=spooled` | The server could not take it | `civyk-recall agent spool status`, then `agent spool drain` once the server is back |
+| A write printed `state=spooled` | The server could not take it | `civyk-recall agent spool status`, then `agent spool drain` once the server is back (`agent spool archive` or `agent spool retry` for dead ops) |
+| `agent status` reports `spool_dead` or duplicate scheduled tasks | Dead-lettered local writes exist or more than one scheduled task points at the same agent job | Inspect with `civyk-recall agent spool dead list`, then `archive` or `retry`; remove the duplicate scheduled task |

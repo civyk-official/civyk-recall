@@ -9,3 +9,4 @@
 | `sdlc` | `verify`, `build`, `deploy`, `release`, `merge`, `closeout` — tests, self-review, doc sync, cleanup, VCS safety |
 | `security-and-nfr` | `implement`, `verify`, `build`, `deploy`, `release`, `merge` — secrets, screening, path safety, timeouts, backups |
 | `rule-governance` | Contextual — RFC-2119 levels, scope precedence, rule proposals |
+| `coordination` | `plan`..`merge`, `closeout` (when multi-agent active) — bootstrap, message grammar, locks, handoffs, peer challenge, continuation |

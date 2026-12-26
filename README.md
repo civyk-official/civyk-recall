@@ -49,17 +49,17 @@ Imagine you’re fixing a bug that causes a payment to be retried twice.
 
 - **Shared memory.** Recall stores decisions, known fixes and open tasks in PostgreSQL with pgvector. Project and global memory work immediately. Fresh installs include [starter global rules](docs/default-rules/README.md) out of the box (`RECALL_SEED_DEFAULT_RULES=false` to start empty). Teams can mirror governed records to Git. A [Hot Handoff](docs/commands.md#brain-handoff) uses fewer than 250 tokens. Optional automatic consolidation includes 30-day undo.
 - **Code search and documentation.** A Windows daemon uses Tree-sitter to index [11 programming languages](docs/how-it-works.md#the-code-index). The bundled ONNX model supports semantic search without an external embedding API. Uncommitted changes stay on your machine. The server can use uploaded indexes of committed code.
-- **Agent coordination.** Time-limited reservations cover files, branches, deployments and migrations. Review conflicts in the Inbox and active reservations in Health. Treat incoming peer messages as untrusted data.
-- **One interface for agents.** The [12 core MCP tools](docs/mcp-tools.md) use at most 2,500 tokens for their descriptions. Coordination is opt-in and runs through agent hooks, the CLI, and `/coord` routes without adding MCP tool schemas.
-- **Web console.** Review decisions, browse sessions and explore code. The local usage view shows 90 days of CLI activity on the host machine.
+- **Agent coordination.** Time-limited reservations cover files, branches, deployments and migrations, backed by Coordination v2 identity/lifecycle and a real-time SSE EventBus. Review conflicts in the Inbox and active reservations in Health. Treat incoming peer messages as untrusted data.
+- **One interface for agents.** The [12 core MCP tools](docs/mcp-tools.md) use at most 2,500 tokens for their descriptions. When `RECALL_COORDINATION_ENABLED=true`, `/mcp` also exposes a conditional 13th `coord` tool (solo default stays strict 12 tools, 0 extra schema overhead).
+- **Web console.** Review decisions, browse sessions and explore code with real-time SSE updates. The local usage view shows 90 days of CLI activity on the host machine.
 
 > [!IMPORTANT]
 > **Limits and requirements to know up front**
 >
 > - **Platform:** The server runs anywhere Docker with Compose 2.24+ does; the local CLI and code-index daemon run on **Windows x64 only**.
 > - **Licence:** Proprietary — free for personal, non-commercial use; commercial use needs a per-seat licence ([Licence](#licence)). **Not open source.**
-> - **Coordination opt-in & hook boundary:** Off by default (`RECALL_COORDINATION_ENABLED=true` + `civyk-recall coord enforce on`; Codex also requires trusting hooks with `/hooks`). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`), **not shell commands** (`>`, `sed -i`, `cp`); branch pushes, deploys, and migrations are enforced by `civyk-recall rule-check ask`.
-> - **Optional model worker & memory auto-embed:** Agents can plan, generate, and check repository wiki pages directly via MCP/CLI; automated background `wiki_refresh` synthesis, clustering, and provider-backed Sleep synthesis require `--profile worker` and a signed-in provider (paid calls disabled until opted in with caps). Published Compose images pre-seed `all-MiniLM-L6-v2` offline (`RECALL_MODEL_DOWNLOAD=false`), while `RECALL_MEMORY_AUTO_EMBED=false` keeps omitted-channel memory recall exact + lexical unless enabled.
+> - **Coordination opt-in & hook boundary:** Off by default (`RECALL_COORDINATION_ENABLED=true` + `civyk-recall coord enforce on`; Codex also requires trusting hooks with `/hooks`). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, `MultiEdit`, `NotebookEdit`, `apply_patch`), **not shell commands** (`>`, `sed -i`, `cp`); branch pushes, deploys, and migrations are enforced by `civyk-recall rule-check ask`. An explicit high-risk `PreToolUse` stage gate can also be enabled via `RECALL_STAGE_GATE=on`.
+> - **Optional model worker & memory auto-embed:** Agents can plan, generate, and check repository wiki pages directly via MCP/CLI; automated background `wiki_refresh` synthesis, clustering, and provider-backed Sleep synthesis require `--profile worker` and a signed-in provider (paid calls disabled until opted in with caps). Published Compose images pre-seed `all-MiniLM-L6-v2` offline (`RECALL_MODEL_DOWNLOAD=false`), and `RECALL_MEMORY_AUTO_EMBED` defaults to hybrid recall (`true`) when bank embeddings exist unless explicitly set lexical-only (`false`).
 
 ______________________________________________________________________
 
@@ -116,10 +116,10 @@ civyk-recall init --agent claude --plan                    # prints hook/instruc
 civyk-recall init --agent claude --apply --approved-hash <sha256>
 ```
 
-`setup` configures the unified `civyk-recall` MCP entry (`brain mcp`, using your machine's saved sign-in so no API key is written into agent files) with `--rollback` support; `init` adds repository instructions and hooks. Restart your agent and ask it to call `brain_start`.
+`setup` configures the unified `civyk-recall` MCP entry (`brain mcp`, using your machine's saved sign-in so no API key is written into agent files) with `--rollback` support; `init` adds repository instructions and user-global hooks (for Claude Code, `~/.claude/settings.json`, including debounced `Stop`/`SubagentStop` chunked turn upserts, avoiding duplicate project-level firing). Restart your agent and ask it to call `brain_start`.
 
-- **Zero-setup first notes:** Once signed in, notes written inside a repository folder auto-create a shared `project:<folder>` bank on the server (notes elsewhere go to `global`, preferences stay private in `user:<handle>`). No bank setup or git repository is required.
-- **Turning on cross-agent coordination:** `init` also wires hooks for Claude Code, Codex CLI, and Antigravity (inactive until enabled). Set `RECALL_COORDINATION_ENABLED=true` on the server and run `civyk-recall coord enforce on` per machine (and run `/hooks` in Codex to approve). See [Cross-agent coordination](docs/coordination.md).
+- **Zero-setup first notes:** Once signed in, notes written inside a repository folder auto-create a shared `project:<folder>` bank on the server (notes elsewhere go to `global`, preferences stay private in `user:<handle>`). No bank setup or git repository is required. Hybrid compact `search` (`explain=false`, `limit=20`) runs by default when bank embeddings exist.
+- **Turning on cross-agent coordination:** `init` also wires hooks for Claude Code (`~/.claude/settings.json`), Codex CLI, and Antigravity (inactive until enabled). Set `RECALL_COORDINATION_ENABLED=true` on the server (which also enables the conditional 13th `coord` MCP tool) and run `civyk-recall coord enforce on` per machine (and run `/hooks` in Codex to approve). See [Cross-agent coordination](docs/coordination.md).
 
 ______________________________________________________________________
 

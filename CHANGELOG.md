@@ -7,6 +7,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.2] - 2026-12-26
+
+### Added
+
+- **Conditional 13th `coord` MCP tool & SSE reconnect.** When `RECALL_COORDINATION_ENABLED=true`, `/mcp` exposes a compact `coord` tool alongside the 12 core tools (solo installs stay at 12 tools with 0 schema overhead). `civyk-recall coord watch` now reconnects via SSE `Last-Event-ID`, and lock checks use a fast-path.
+- **Debounced Claude `Stop`/`SubagentStop` hooks & safe-pipe shell gate.** Global `~/.claude/settings.json` hooks capture chunked turn upserts via debounced `Stop`/`SubagentStop`, client builds stamp their commit SHA, and the shell gate supports safe-pipe commands.
+- **New `/readyz` degraded causes & spool lifecycle commands.** `/readyz` surfaces `wiki_draft_failure`, `provider_circuit_open`, and `session_history_stale`. `civyk-recall agent status` checks `spool_dead` and duplicate scheduled tasks; `civyk-recall agent spool archive|retry` moves dead ops to `spool/archive-YYYY-MM` or requeues them into pending.
+- **Parameterized Postgres memory settings.** Added `RECALL_POSTGRES_SHM_SIZE` (`512m`), `RECALL_POSTGRES_SHARED_BUFFERS` (`512MB`), `RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE` (`1536MB`), `RECALL_POSTGRES_WORK_MEM` (`16MB`), and `RECALL_POSTGRES_MAINTENANCE_WORK_MEM` (`64MB`) to Compose and configuration docs.
+
+### Changed
+
+- **Slimmer `brain_start` pagination & compact hybrid `search` default.** Pages 2+ of `brain_start` omit repeated boilerplate. `search` now defaults to compact hybrid results (`explain=false`, `limit=20`) when bank embeddings exist unless explicitly lexical-only. `show(bank="global")` auto-prefixes record IDs, and `code_search` accepts bare directories plus `project`/`name` aliases.
+- **Interactive MCP deadline raised to `10 s`.** `RECALL_MCP_INTERACTIVE_DEADLINE_MS` now defaults to `10000` (was `3000`).
+- **Retention & mirror/vector maintenance.** Added delta caching for `git_mirror_flush`, full-loop vector garbage collection, `>30d` retention pruning for `job:%` withdrawn `wiki_refresh` rows, active-tail `usage_scan`, `tools_stats` canonicalization, and empty handoff rejection.
+
+### Fixed
+
+- **Full-system audit fixes (`#36–#50`, migrations `0109–0111`).**
+  - Aligned real-time UI SSE dot-event names across server and web console.
+  - Preserved `422` field-level write validation errors and added `brain_loop` field aliases.
+  - Split `TreeCache` stamps by `extraction_gen` and per-repo state to prevent stale cross-repo cache hits.
+  - Raised `wiki_refresh` CLI character budgets (`450K`/`2.4M`) and surfaced `partial_draft_failure`.
+  - Expanded `SleepWorker` to a 20-batch drain with per-group fail-closed verdicts (`max_tokens=2048`) and a `synth:` cursor guard.
+
+### Upgrade notes
+
+- Migrations `0109–0111` run automatically on startup. Take a `pg_dump` backup before upgrading.
+- Set `RECALL_POSTGRES_*` overrides in `.env` if sizing Postgres below or above the default 2 GB tier (see [Recommended Docker sizing](docs/operations.md#recommended-docker-sizing)).
+
+## [0.6.1] - 2026-12-25
+
+### Added
+
+- **Local compaction & explicit `PreToolUse` stage gate (`RECALL_STAGE_GATE`).** Adds `<1 ms` local compaction detection and a high-risk `PreToolUse` stage gate enabled via `RECALL_STAGE_GATE=on` (or `<data-dir>/stage-gate`) with zero HTTP calls on the local check.
+- **Per-session `bundle_sha256` rule dedupe.** Tracks delivered rule bundles per session (`bundle_unchanged: true` when unchanged) and automatically triggers `resync=true` after context compaction.
+
+### Changed
+
+- **Global `~/.claude/settings.json` hook wiring.** Moves Claude Code session-history and coordination hooks to user-global `~/.claude/settings.json` to eliminate duplicate double-firing across project configs.
+- **Calibrated rule-card filtering & coordination hardening.** Tightens decision-model rule-card filtering and hardens coordination identity and lifecycle handling.
+
+## [0.6.0] - 2026-12-25
+
+### Added
+
+- **Coordination v2 (`0108_coord_v2_identity_lifecycle.sql`).** Hardens session identity, ownership, fencing, and lifecycle transitions for cross-agent coordination.
+- **Real-time SSE EventBus.** Streams live updates across the web UI and coordination endpoints.
+- **Stateless MCP session-token binding.** Binds stateless MCP requests cleanly without relying on sticky session state.
+
+### Upgrade notes
+
+- Migration `0108_coord_v2_identity_lifecycle.sql` runs automatically on startup.
+
+## [0.5.7] - 2026-12-25
+
+### Added
+
+- **Sleep Stage 6 closed-loop archival.** Automatically archives closed loops after a 14-day grace period.
+- **Delta `code_embed` with per-repo debounce.** Debounces incremental code embedding updates for 30 s per repository.
+- **`snapshot_rev` tracking.** Adds `snapshot_rev` to track incremental index snapshot revisions cleanly.
+
 ## [0.5.6] - 2026-12-25
 
 ### Added

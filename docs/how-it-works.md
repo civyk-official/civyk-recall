@@ -94,11 +94,11 @@ Records are ranked in two places:
 | temporal | records dated inside the window the question names | off unless selected |
 
 The lexical backend is BM25 computed in SQL over a tsvector, or ParadeDB's BM25 when the
-`paradedb` profile is active. `/readyz` reports which one runs. Published Compose images pre-seed
-the SHA-256-verified `all-MiniLM-L6-v2` ONNX weights offline (`RECALL_MODEL_DOWNLOAD=false`), so
-explicit `channels=["semantic"]` memory queries and semantic code search work out of the box with
-zero runtime downloads or remote LLM calls (`RECALL_MEMORY_AUTO_EMBED=false` keeps omitted-channel
-memory recall exact + lexical unless opted in). Writing a record never calls a remote model.
+`paradedb` profile is active. `/readyz` reports which one runs. Published Compose images pre-seed the SHA-256-verified `all-MiniLM-L6-v2` ONNX weights offline
+(`RECALL_MODEL_DOWNLOAD=false`), so `RECALL_MEMORY_AUTO_EMBED=true` enables compact hybrid recall
+by default whenever bank embeddings exist (set `RECALL_MEMORY_AUTO_EMBED=false` for explicitly
+lexical-only defaults). Semantic code search also runs offline with zero runtime downloads or remote
+LLM calls. Writing a record never calls a remote model.
 
 ## Writing memory
 
@@ -141,7 +141,7 @@ tree content is uploaded only when the bank's code policy allows it and you turn
   `all-MiniLM-L6-v2` weights offline. On non-preseeded builds without a model, `semantic` and
   `similar` return an empty list with a `symbol_embeddings` note and lexical/structural search runs normally.
 - **Where a code tool is answered.** Through the server, the freshest agent holding the repository
-  answers over its reverse channel within the tool's deadline (3 s, or 60 s for slow actions, by
+  answers over its reverse channel within the tool's deadline (10 s, or 60 s for slow actions, by
   default). Otherwise the server answers from the newest upload and names each step it could not
   run in `degraded`. Git working-tree diff actions need a checkout, so only an online agent answers them.
 - **Wiki.** The product indexes committed `memory/deep-wiki/<branch>/` Markdown pages that agents maintain
@@ -154,8 +154,8 @@ tree content is uploaded only when the bank's code policy allows it and you turn
 One server process answers:
 
 - REST under `/v1/...` (the CLI, hooks, coordination, and the web UI use it);
-- MCP at `/mcp`: one compact unified MCP server named `civyk-recall` (**12 tools, `<= 2,500` tokens** across memory, Hot Handoffs, sessions, and `code_*` intelligence);
-- the focused 5-hub web UI at `/` (`Inbox`, `Records`, `Sessions`, `Code`, `Usage` + 15 Advanced routes), and the device login page at `/device`;
+- MCP at `/mcp`: one compact unified MCP server named `civyk-recall` (**12 core tools, `<= 2,500` tokens** across memory, Hot Handoffs, sessions, and `code_*` intelligence; conditional 13th `coord` tool when `RECALL_COORDINATION_ENABLED=true`);
+- the focused 5-hub web UI at `/` (`Inbox`, `Records`, `Sessions`, `Code`, `Usage` + 15 Advanced routes) with real-time SSE EventBus updates, and the device login page at `/device`;
 - `/healthz`, `/readyz` and `/metrics`.
 
 **Signing a machine in.** `civyk-recall agent login --server <url>` starts a device login: you
@@ -176,14 +176,16 @@ project hooks and instructions as a hash-approved plan:
 - `brain skills sync` keeps `SKILL.md` skills synchronized across **Claude Code, Codex CLI, Gemini CLI, Antigravity, and Cursor**.
 
 **When the server is away.** A write the server cannot take (no answer, a timeout, a 5xx) goes
-into a local spool and is sent later: `civyk-recall agent spool status` shows it and
-`civyk-recall agent spool drain` sends it. The stdio shim falls back to the local checkout of a
-governed bank for reads.
+into a local spool and is sent later: `civyk-recall agent spool status` shows it, `agent spool drain`
+sends it, and `agent spool archive|retry` archives or requeues dead-lettered items. The stdio shim
+falls back to the local checkout of a governed bank for reads.
 
-**Coordination hooks.** For Claude Code, Codex and Antigravity, `init` also wires hooks that register
-each agent session with the server and check a file edit, push or deploy against what other
+**Coordination hooks.** For Claude Code (user-global `~/.claude/settings.json`, including debounced
+`Stop`/`SubagentStop` chunked turn upserts), Codex and Antigravity, `init` also wires hooks that
+register each agent session with the server and check a file edit, push or deploy against what other
 sessions hold ([Cross-agent coordination](coordination.md)). They do nothing until the server has
-`RECALL_COORDINATION_ENABLED=true` and the machine's owner has run `civyk-recall coord enforce on`.
+`RECALL_COORDINATION_ENABLED=true` and the machine's owner has run `civyk-recall coord enforce on`
+(or `RECALL_STAGE_GATE=on` for the local `<1 ms` high-risk `PreToolUse` stage gate).
 
 ## MCP protocol versions
 

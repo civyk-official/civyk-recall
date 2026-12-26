@@ -56,15 +56,16 @@ the server to confirm them; `--user <handle>` names another user (also `CIVYK_US
 ### `civyk-recall agent status`
 
 Shows the daemon's last recorded state: whether its channel to the server is up, the last
-heartbeat, the last error, each checkout the server refused with its reason, and the last failure
-of uploads and wikis. It calls no server and starts no daemon.
+heartbeat, the last error, each checkout the server refused with its reason, the last failure of
+uploads and wikis, `spool_dead` counts, and duplicate scheduled task checks. It calls no server and
+starts no daemon.
 
 ### `civyk-recall agent daemon`
 
 Runs the daemon in the foreground with the options of `civyk-recall-daemon`, to watch its log. You
 do not need it in normal use: the code tools start the daemon when none runs.
 
-### `civyk-recall agent spool status | drain | pending list | dead list | dead clear`
+### `civyk-recall agent spool status | drain | archive | retry | pending list | dead list | dead clear`
 
 The offline spool holds the writes the server could not take.
 
@@ -72,6 +73,8 @@ The offline spool holds the writes the server could not take.
 | --- | --- |
 | `spool status` | Counts the queued writes, whom each goes to and what the server holds for each |
 | `spool drain` | Sends the queued writes now, oldest first; a write the server already applied is not written twice |
+| `spool archive` | Moves dead-lettered ops to `spool/archive-YYYY-MM` |
+| `spool retry` | Requeues dead-lettered ops back into pending for another drain attempt |
 | `spool pending list` | Lists each queued write and what it writes |
 | `spool dead list` | Lists the writes the server refused for good, with the reason |
 | `spool dead clear` | Removes the refused writes, after you have redone what mattered |
@@ -125,9 +128,11 @@ a backup journal.
 | `--no-coord-hooks` | off | Leave out the [coordination](coordination.md) hooks that `init` otherwise wires for Claude Code, Codex and Antigravity |
 
 `init` also wires the [cross-agent coordination](coordination.md#wire-the-agents) hooks (`hook coord`)
-for Claude Code (the project's `.claude/settings.local.json`), Codex (`~/.codex/config.toml`) and
-Antigravity (`~/.gemini/config/hooks.json`). They do nothing until the server has coordination on and
-you run `civyk-recall coord enforce on`. Two things the apply prints need you:
+for Claude Code (user-global `~/.claude/settings.json`, including debounced `Stop`/`SubagentStop`
+turn upserts), Codex (`~/.codex/config.toml`) and Antigravity (`~/.gemini/config/hooks.json`). They
+do nothing until the server has coordination on and you run `civyk-recall coord enforce on`.
+Enabling `RECALL_STAGE_GATE=on` activates the local `<1 ms` high-risk `PreToolUse` stage gate. Two
+things the apply prints need you:
 
 - Codex runs a new or changed hook only after you trust it in Codex with `/hooks`. `init` never
   writes that approval; `civyk-recall coord enforce status` names the hooks still waiting.
@@ -245,7 +250,7 @@ the server cannot answer.
 | `msg ack --message ID --session ID` | Acknowledge a message |
 | `conflict report --session ID --resource RES --peer ID --summary TEXT` | Report a clash with a peer |
 | `conflict list [--status open\|resolved_awarded\|resolved_dismissed] [--resource RES] [--limit 1-200]` | List conflicts |
-| `watch [--session ID] [--scope S] [--topic T] [--resource RES] [--unread-only] [--interval 2-60] [--timeout 5-300] [--max-polls 1-150]` | Poll until an unread message, an open conflict or a lease change shows up, or the timeout (defaults: 5 s, 60 s, 150 polls) |
+| `watch [--session ID] [--scope S] [--topic T] [--resource RES] [--unread-only] [--interval 2-60] [--timeout 5-300] [--max-polls 1-150]` | Watch via SSE with `Last-Event-ID` reconnect (polling fallback) until an unread message, an open conflict or a lease change shows up, or the timeout (defaults: 5 s, 60 s, 150 polls) |
 
 Every subcommand takes `--json`, `--data-dir DIR` and `--help`. A session token is never taken as an
 argument: later commands read the stored one by `--session`, or from `RECALL_COORD_SESSION_TOKEN`,
@@ -380,6 +385,7 @@ repository, within a token budget.
 | --- | --- | --- |
 | `--task "<text>"` | required | What you are about to do |
 | `--stage <stage>` | none | Workflow stage (`read`, `plan`, `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout`); bridges delivered rule receipts into `rule-check/sessions/` with mode `0600` |
+| `--resync` | off | Force fresh rule delivery from page 1 (used automatically after context compaction) |
 | `--project <slug>` | the project of the working folder | |
 | `--max-tokens N` | 1500 (`CIVYK_BRAIN_START_PACKET_TOKENS`) | The packet's token budget |
 | `--core auto\|always\|never` | `auto` | Whether the core rules are included |

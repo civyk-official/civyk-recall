@@ -36,7 +36,9 @@ services:
       - -c
       - effective_cache_size=${RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE:-1536MB}
       - -c
-      - work_mem=16MB
+      - work_mem=${RECALL_POSTGRES_WORK_MEM:-16MB}
+      - -c
+      - maintenance_work_mem=${RECALL_POSTGRES_MAINTENANCE_WORK_MEM:-64MB}
       - -c
       - shared_preload_libraries=pg_stat_statements
     environment: *postgres-env
@@ -63,7 +65,9 @@ services:
       - -c
       - effective_cache_size=${RECALL_POSTGRES_EFFECTIVE_CACHE_SIZE:-1536MB}
       - -c
-      - work_mem=16MB
+      - work_mem=${RECALL_POSTGRES_WORK_MEM:-16MB}
+      - -c
+      - maintenance_work_mem=${RECALL_POSTGRES_MAINTENANCE_WORK_MEM:-64MB}
     environment: *postgres-env
     volumes:
       - paradedb-data:/var/lib/postgresql/data
