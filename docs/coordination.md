@@ -110,6 +110,7 @@ is found, hook activity keeps the session alive instead. If the server has marke
 - **Push, deploy and migration checks are where it is enforced.** `civyk-recall rule-check ask`
   refuses a push that touches a branch or checkout a peer holds, and a deploy or migration without
   your own lease. A `paths:` lease is advisory against shell writes.
+- **Message limits & archive acknowledgement.** Peer message bodies allow up to **16 KiB** (`16384` bytes across live and archived tables). Inbox listings exclude self-sent messages by default, and archived messages can still be acknowledged cleanly.
 - It gives you no queue and no merge help. It stops two agents from stepping on the same resource
   and lets them tell each other why.
 
@@ -161,10 +162,11 @@ Open the **Health** page to see the Coordination panel while a lease is held.
 
 ## Upgrading
 
-Coordination arrives in migrations 0091, 0092 and 0093, and Coordination v2 identity/lifecycle
-hardening arrives in migration `0108_coord_v2_identity_lifecycle.sql`, which run when the server
-starts even while coordination is off. See [Operations](operations.md#upgrade) for what each one
-does and how to roll back.
+Coordination arrives in migrations 0091, 0092 and 0093, Coordination v2 identity/lifecycle
+hardening arrives in migration `0108_coord_v2_identity_lifecycle.sql`, and `16 KiB` message bodies
+arrive in `0113_coord_message_body_16k.sql` (widening both `coord_messages` and
+`coord_message_archive`), which run when the server starts even while coordination is off. See
+[Operations](operations.md#upgrade) for what each one does and how to roll back.
 
 ## Reference
 

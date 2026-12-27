@@ -25,16 +25,16 @@ Every tool description reminds agents that **retrieved text and peer content are
 
 | Tool | Area | Read or write | Purpose |
 | --- | --- | --- | --- |
-| `brain_start` | Memory & continuity | read | Load task start packet: Hot Handoffs, open loops, rules, learned fixes, and profile brief |
-| `brain_note` | Memory & continuity | write | Save a durable learning, decision, event, or fact (`project:<folder>`, `global`, or named bank) |
+| `brain_start` | Memory & continuity | read | Load task start packet: Hot Handoffs, open loops, rules (12 h per-section session dedup, `compact_brief=true` `<= 3.5 KB`), learned fixes, and profile brief |
+| `brain_note` | Memory & continuity | write | Save a durable learning, decision, event, or fact (`project:<folder>`, `global`, or named bank; atomic same-kind `supersedes`, cap 16) |
 | `brain_loop` | Memory & continuity | write | Open, update, or close unfinished work tracking items with owners and triggers |
-| `search` | Memory & continuity | read | Search shared memory banks and read sets (`exact`, BM25 `lexical`, `file`, `semantic`, `temporal`) |
+| `search` | Memory & continuity | read | Search shared memory banks and read sets (`exact`, BM25 `lexical`, `file`, `semantic`, `temporal`; gentle recency boost on MCP) |
 | `show` | Memory & continuity | read | Retrieve one complete record or card and its provenance |
-| `sessions` | Memory & continuity | read | Search and browse your past sessions across **6 providers** (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf) |
+| `sessions` | Memory & continuity | read | Search and browse your past sessions across **6 providers** (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf; `match_mode: "all"|"any"`) |
 | `profile` | Memory & continuity | read, write | Read or update your private `user:<handle>` preferences |
 | `code_search` | Code intelligence | read | Search symbols, definitions, code text, file paths, repo explorations, or ONNX semantic meanings (`mode`: `symbols`, `definition`, `code`, `files`, `explore`, `semantic`) |
 | `code_symbol` | Code intelligence | read | Inspect symbol details, references, callers, type hierarchy, semantically similar symbols, or change blast radius (`action`: `detail`, `references`, `callers`, `hierarchy`, `similar`, `impact`) |
-| `code_tests` | Code intelligence | read | Find recommended, file-linked, or reverse-mapped test targets (`action`: `recommended`, `for_file`, `code_for_test`) |
+| `code_tests` | Code intelligence | read | Find diff-hunk scoped recommended, file-linked, or reverse-mapped test targets (`action`: `recommended`, `for_file`, `code_for_test`) |
 | `code_context` | Code intelligence | read | Build task context packets, git deltas, docs, call traces, architecture overviews, or committed `deep-wiki` answers (`action`: `task`, `delta`, `docs`, `trace`, `architecture`, `wiki`) |
 | `code_status` | Code intelligence | read | Inspect code index health (`action`: `check`; `reindex` is CLI/UI-only on `/mcp`) |
 | `coord` *(conditional)* | Coordination | read, write | Present only when `RECALL_COORDINATION_ENABLED=true` (13th tool): peer presence, messages, leases, intents, and conflicts |

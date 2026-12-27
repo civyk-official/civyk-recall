@@ -204,7 +204,7 @@ memory verbs. Options: `--provider NAME` (repeatable: `claude`, `codex`, `gemini
 `--rollback`, `--name civyk-recall|brain` (the command name the pointer uses) and `--alias` (the
 plan for a `brain` command that runs this executable).
 
-### `civyk-recall tools trim | protect | unprotect | stats`
+### `civyk-recall tools trim | protect | unprotect | stats | audit`
 
 Proposes, from your session history, the other MCP servers and skills that your sessions in a
 repository load but never use, and trims the ones you approve in the project's
@@ -212,6 +212,8 @@ repository load but never use, and trims the ones you approve in the project's
 trimmed. `tools trim --restore` removes every entry it wrote.
 
 `civyk-recall tools stats [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--json]` inspects host-local 90-day CLI tool-usage telemetry from `<data dir>/tool-usage-90d` (strictly local to the machine, never sent to Postgres or exports).
+
+`civyk-recall tools audit [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--md|--json]` emits a privacy-safe Markdown (default `--md`) or JSON audit report combining drained local tool usage, surface split, Recall-vs-builtin search ratio, unused Recall tools, spool counts, local gate flags, and an optional 1 s `GET /v1/version` probe (never leaks secrets or paths). `civyk-recall setup` and `onboard` also install the bundled `recall-audit` and `civyk-recall-code` skills under `.civyk-recall-bundled.json`.
 
 ## Cross-agent coordination
 

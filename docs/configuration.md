@@ -172,6 +172,8 @@ Read by `civyk-recall` and `civyk-recall-daemon` on a developer machine.
 | `RECALL_SESSION_USAGE` | on | `off` stops the scan of Claude Code and Codex transcript folders for usage numbers (tokens, times, the repository; no session text) |
 | `RECALL_COORD_HOOKS` | on | `off`, `0` or `false` turns the [coordination](coordination.md) hooks off silently |
 | `RECALL_STAGE_GATE` | inherited (`coord enforce on`), else off | `on`/`1`/`true` enables the local `<1 ms` high-risk `PreToolUse` stage gate explicitly (zero HTTP calls; also enabled by `<data-dir>/stage-gate`); `off`/`0`/`false` disables it |
+| `RECALL_DECISION_REMINDERS` | off | `1`, `on` or `true` enables opt-in turn-start decision ID reminders (also enabled by `<data-dir>/decision-reminders`; 250 ms timeout, max 3 allowlisted IDs marked untrusted) |
+| `RECALL_INTERNAL_SUBPROCESS` | unset | Set to `1` on internal helper subprocesses to skip host-local CLI telemetry recording under `<data-dir>/mcp-calls/cli-<pid>.jsonl` |
 | `RECALL_COORD_SESSION_TOKEN` | the stored token | The coordination session token for `coord` commands, when it is not in the file `coord heartbeat` stored |
 | `RECALL_COORD_SESSION_ID` | none | The session id the coordination hooks and `rule-check` use when their input names none |
 | `RECALL_COORD_FENCING_TOKEN` | none | The fencing token `rule-check ask` uses when `--fencing-token` is not given |

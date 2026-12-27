@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-28
+
+### Added
+
+- **Multi-worktree routing & daemon responsiveness.** Added `routing::candidates_for` with byte-safe Windows verbatim/UNC path normalization, dirty-worktree `stale` / `index_fresh` reporting, caller-head `uploaded_tree` handling, lock-free daemon index snapshots, and bounded background `TreeCache` warmers (`MAX_QUEUED_TREE_WARMS=8`, 60 s timeout, cancel channel).
+- **Richer code intelligence.** Added sparse multi-line `call_count` / `call_lines` (cap 32) keeping `GraphEdge` 16 B flat, Pass-2 edge dedup with trust upgrade, diff-hunk scoped `code_tests` (`depth <= 2` trusted BFS, hub damping, `inline_tests`), `warm_only: true` daemon RPC, and a fail-open Claude-only pre-commit advisory.
+- **Memory ranking, `supersedes` & OR-fallback sessions.** Added atomic same-kind `brain_note(supersedes=[...])` (cap 16 with card/owner/restricted/cycle/`event` guards), deterministic gentle recency boost on MCP `search`, two-step CTE + Postgres OR-fallback `sessions` (`match_mode: "all"|"any"`), `artifacts` coercion, `completion_criteria` alias, `.md` + `global/` fallback in `show`, and opt-in turn-start decision reminders (`RECALL_DECISION_REMINDERS`, off by default).
+- **Host-local audit & bundled skills.** Added `civyk-recall tools audit [--days <1..90>] [--provider <name>] [--md|--json]` (privacy-safe surface split, Recall-vs-builtin search ratio, unused tools, spool counts, local gate flags, and 1 s `GET /v1/version` probe). Embedded `recall-audit` and synced `civyk-recall-code` (12 core + conditional 13th `coord`) under a separate `.civyk-recall-bundled.json` manifest installed by `setup` / `onboard`.
+- **Session-deduped `brain_start` & wider coordination (`v0.7.2`–`v0.7.3`).** Per-section 12 h session deduplication with slim continuations, `18,000`-char page budget, raw markdown `content[0].text`, `compact_brief=true` (`<= 3.5 KB`), `16 KiB` peer message bodies (migration `0113_coord_message_body_16k.sql` across live and archive tables), self-sent message exclusion, archived `ack`, `coord` MCP shim header auth + aliases, exact-span secret masking, `stage_state` v2, Stage Gate read-only shell ordering, and delta-only hooks.
+
+### Fixed
+
+- **`tools audit` `/v1/version` probe field mismatch.** Read `server_version` and `build_commit` (falling back to `version` and `commit`) so `civyk-recall tools audit` reports live server versions instead of `offline`.
+- **Async MCP `roots/list` & CLI telemetry.** Replaced blocking `roots/list` handling with non-deadlocking async dispatch, byte-safe RFC 8089 `file://` URI parsing, safe branch `unknown_ref`, and lock-free `cli-*.jsonl` telemetry draining (`RECALL_INTERNAL_SUBPROCESS=1` skips helper subprocesses).
+
 ## [0.7.1] - 2026-12-27
 
 ### Added
