@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.1] - 2026-12-27
+
+### Added
+
+- **3-layer section-level rule routing (`brain_start`).** Layer 1 delivers `sdlc#tests-and-checks` and `testing-self-review` directly on `Implement`, `Merge`, and `Release` stages with optional per-section `<!-- routing: stages=...; triggers=... -->` metadata. Layer 2 sends YAML-free section summaries (`summarize_rule_section`) with stage+task context and stage-aware TTL caching to `gemini-decision-2` using raw calibrated thresholds (`DECISION_SECTION_THRESHOLD=0.60` / `DECISION_DOMAIN_THRESHOLD=0.75`, no `* 0.5` scaling), active on `Merge` as well as medium/high stages, with improved lexical fallback. Layer 3 prepends a compact `Hard Constraints for This Task & Stage` guardrails box (preserved on `bundle_unchanged: true`), adds `selection_trace` JSON output, and tightens scoped-tests exit checklists.
+- **Feature-first `v0.7.0` video course & showcase.** Published the 75-second overview video and 12-chapter feature-first Video User Manual (`U1–U8`, `O1–O3`, `W1`) in playlist `PLUdiy-8EikPI`, and refreshed `README.md` with `docs/assets/recall-v07-showcase.gif`.
+
+### Fixed
+
+- **Write-path decision model attachment on read-only secret mounts.** Server startup now reads `provider_secrets_read_dir()` instead of requiring the writable `RECALL_PROVIDER_SECRETS_DIR`, and shares one `build_decision_client` builder enforcing Google `paid_tier_verified` and default Decisions API endpoint resolution.
+- **Handshake schema count alignment.** Updated `handshake.rs` expected migration count to match embedded migrations `0001..0112` (111 migrations, `0062` absent).
+
 ## [0.7.0] - 2026-12-26
 
 ### Added
