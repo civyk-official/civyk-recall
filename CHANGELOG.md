@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.5] - 2026-12-28
+
+### Added
+
+- **Fast precomputed Memory Map:** `GET /v1/tenants/{tenant}/graph` now reads precomputed cluster-graph aggregates (`graph_agg_v = 1`) verified against a `REPEATABLE READ`-snapshot `state_xor` checksum, paired with a write-time `screen_version >= 2` fast path (skipping TOASTed JSON decompression), unified cross-bank edge resolution across all 7 link types, and bounded `GraphResponseCache` + `SingleFlight` with `visible_banks_stamped` invalidation. On a live 24,514-record / 63-bank database, cold `/graph` dropped from **8,237 ms → 534 ms** and warm hits dropped from **6,741 ms → 1 ms** server-side.
+- **One-time non-periodic `graph_agg_v1` backfill:** provider workers automatically populate `graph_agg_v = 1` and `state_xor` across non-empty banks once without needing manual refresh.
+
+### Fixed
+
+- **Sleep quarantine lifecycle & safety UX (migration `0114`):** widened `sleep_quarantine.status` to include `auto_rejected` and `applied`; `secret_detected` and secret-redacted candidates are now auto-rejected, hidden from the actionable Inbox queue, and refused with `422` on approve.
+- **Strict 6-reason owner approval allowlist:** `RuleSafetyGate` (checking all failing conservation reasons independently so approving one never waives another), the REST API, and the Inbox UI enforce the exact same allowlist (`modal_obligation_weakened`, `unconserved_url_or_domain`, `unconserved_endpoint`, `unconserved_command_or_flag`, `unconserved_path`, `synthesis_rejected`).
+- **Cross-run deduplication & `owner_approved` settlement:** frontmatter-date-normalized deduplication runs before report rendering so identical candidates never pile up across runs or UTC midnight; open `quarantined` rows no longer re-dirty banks; and phase-scoped `owner_approved` overrides bypass watermarks, apply cleanly, and settle to `applied` atomically.
+
 ## [0.7.4] - 2026-12-28
 
 ### Added
