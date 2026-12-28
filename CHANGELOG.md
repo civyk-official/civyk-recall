@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.7] - 2026-12-28
+
+### Added
+
+- **Stage 4B Learning-to-Rule Promotion:** added a 2-stream 3-tuple `COLLATE "C"` keyset cursor (`sleep-auto` first, then recent 30-day learnings) that drafts brand-new rule proposals from recurring verified learnings (`>= 2` distinct banks or `>= 2` trusted `sleep-auto`/owner-explicit distinct-session learnings for `global/rules/*`). Routes all promotions exclusively to owner-reviewed `proposals` with zero silent mutations, reserves synthesis budget for Stage 2/3 when transcripts remain, enforces fail-closed 30-day `target_path` cooldowns, and uses `[REVIEW_NOTE: ...]` annotations for owner-approvable warnings while strictly dropping hard security failures (`secret_detected`, `immutable_tier0_path`, `prompt_injection`, `invalid_sleep_candidate`).
+- **Stage 2 headroom guard & Sleep digest dedup:** skips Stage 2 LLM discovery when remaining profile character headroom is below `STAGE2_MIN_HEADROOM_CHARS` (40 chars), deduplicates repeated digest notes with `(×N)`, and appends `render_sleep_synthesis_addon` without duplicating the `# Sleep Consolidation Digest` heading.
+- **Extended XSS-safe UI Markdown:** expanded pure React JSX `Markdown.tsx` and wired it across Inbox, CoordinationLive, Code, and Sessions panels.
+- **Pinned all-stage guardrails:** `brain_start` now pins a single deduplicated `[planning-decisions#asking-the-owner]` guardrail bullet (and any `<!-- pin: all-stages -->` / `<!-- routing: always -->` section) across all 9 workflow stages.
+
+### Changed
+
+- **Hardened `drafts`, `draft_accept`, and Review UI for `db_only` proposals:** scoped withdrawal matching by `sleep_substage` and `target_path`; added cross-bank `brain:<bank>:<record_id>` `source_refs` resolution; enforced `sha256`, `is_slug`, Tier-0, `defense::screen`, and BOM/CRLF/`\r`-normalized canonical frontmatter rebuild on accept; refused `db_only` writes on git-mirrored banks (`409 bank_not_db_authoritative`); and updated the Review UI to separate `sources` from `supersedes` with cross-bank links and non-admin DB-authoritative notices.
+- **Prompt-injection hardening in Sleep LLM discovery:** added case-insensitive tag neutralization, scrubbed headers, provenance-free rule prompts, and metadata-wide secret scanning.
+
+### Fixed
+
+- **`show(bank="global", id="global/rules/core")` false `record_retired`:** active `global/rules/core.md` (`searchable=false` by design) is now served directly instead of reporting `record_retired`.
+- **Stage 3 `source_refs` object handling & cursor progress:** handled object `source_refs` entries (`[{"uri": "sleep-run:N"}]`) cleanly and ensured all-scrubbed or over-budget batches advance cursors without stalling.
+- **Inbox conflict list React key:** switched conflict rendering to stable `key={c.conflict_id}`.
+
 ## [0.7.6] - 2026-12-28
 
 > **Upgrade note:** Pre-`0.7.6` `civyk-recall coord enforce off` deleted the local opt-in file; machines that previously opted out should re-run `civyk-recall coord enforce off` once after upgrading if they want hooks disabled.
@@ -489,7 +509,8 @@ First public release.
 - The separate code endpoint `/mcp/code`. Use the `code_*` tools on `/mcp`. The unlisted tools
   `code_symbols`, `code_changes` and `reindex` are still answered for one release.
 
-[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.6...HEAD
+[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.7...HEAD
+[0.7.7]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.7
 [0.7.6]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.6
 [0.7.5]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.5
 [0.7.4]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.4
