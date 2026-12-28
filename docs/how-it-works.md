@@ -154,7 +154,7 @@ tree content is uploaded only when the bank's code policy allows it and you turn
 One server process answers:
 
 - REST under `/v1/...` (the CLI, hooks, coordination, and the web UI use it);
-- MCP at `/mcp`: one compact unified MCP server named `civyk-recall` (**12 core tools, `<= 2,500` tokens** across memory, Hot Handoffs, sessions, and `code_*` intelligence; conditional 13th `coord` tool when `RECALL_COORDINATION_ENABLED=true`);
+- MCP at `/mcp`: one compact unified MCP server named `civyk-recall` (**12 core tools, `<= 10.0 KB`** across memory, Hot Handoffs, sessions, and `code_*` intelligence, plus the **13th `coord` tool** when `RECALL_COORDINATION_ENABLED=true`, default since `v0.7.6`, `<= 10.8 KB` full);
 - the focused 5-hub web UI at `/` (`Inbox`, `Records`, `Sessions`, `Code`, `Usage` + 15 Advanced routes) with real-time SSE EventBus updates, and the device login page at `/device`;
 - `/healthz`, `/readyz` and `/metrics`.
 
@@ -183,9 +183,11 @@ falls back to the local checkout of a governed bank for reads.
 **Coordination hooks.** For Claude Code (user-global `~/.claude/settings.json`, including debounced
 `Stop`/`SubagentStop` chunked turn upserts), Codex and Antigravity, `init` also wires hooks that
 register each agent session with the server and check a file edit, push or deploy against what other
-sessions hold ([Cross-agent coordination](coordination.md)). They do nothing until the server has
-`RECALL_COORDINATION_ENABLED=true` and the machine's owner has run `civyk-recall coord enforce on`
-(or `RECALL_STAGE_GATE=on` for the local `<1 ms` high-risk `PreToolUse` stage gate).
+sessions hold ([Cross-agent coordination](coordination.md)). Since `v0.7.6`, coordination is on by
+default (`RECALL_COORDINATION_ENABLED=true`) and hooks auto-run when signed in (`coord enforce`
+`mode=auto` with solo zero-leak folding; `coord enforce off` disables locally; `coord enforce on`
+adds fail-closed `rule-check`/`release-gate`). `RECALL_STAGE_GATE` is now decoupled opt-in (`off` by
+default) for the local `<1 ms` high-risk `PreToolUse` stage gate.
 
 ## MCP protocol versions
 

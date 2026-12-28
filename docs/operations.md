@@ -132,12 +132,12 @@ refresh stale harness wiring or cached tool schemas. Pass `--json` for structure
 ## Cross-agent coordination
 
 [Coordination](coordination.md) lets live agent sessions see each other, take leases and message
-each other. It is off by default and takes two steps.
+each other. Since **`v0.7.6`**, it is **on by default** on the server with 3-state client enforcement.
 
 | Where | Switch | Effect |
 | --- | --- | --- |
-| Server | `RECALL_COORDINATION_ENABLED=true` in `.env`, then `docker compose up -d` | The `/coord` routes and the Health and Inbox coordination panels work. Off: `coordination_disabled` and no panels |
-| Each machine | `civyk-recall coord enforce on` | That machine's agent hooks, `rule-check` and release scripts ask the server. Not on: they make no coordination request |
+| Server | `RECALL_COORDINATION_ENABLED=true` (default; set `false` to disable) | The `/coord` routes, 13th MCP `coord` tool, and Health/Inbox coordination panels work. Off: `coordination_disabled` and no panels |
+| Each machine | `civyk-recall coord enforce auto\|on\|off` | Default `auto` runs agent hooks when signed in (`<250 ms` offline negative cache, solo zero-leak folding) with fail-closed gates dormant; `on` enables fail-closed `rule-check`/`release-gate`; `off` (`--all`) disables hooks and gates locally with zero network calls |
 
 - **Check it.** `civyk-recall coord status` (or `GET /v1/tenants/{t}/coord/status`, which answers
   200 even when off) gives `enabled` and the counts of live sessions, leases, intents and open
@@ -153,10 +153,18 @@ each other. It is off by default and takes two steps.
 - **Turn it off.** Set `RECALL_COORDINATION_ENABLED=false` and recreate the server: the routes go
   quiet and a machine that is opted in finds coordination off and carries on without it. To stop
   one machine, `civyk-recall coord enforce off`, or set `RECALL_COORD_HOOKS=off` for the hooks only.
-- **Stage gate & rule dedupe.** `RECALL_STAGE_GATE=on` (or `<data-dir>/stage-gate`) enables a `<1 ms`
-  local high-risk `PreToolUse` stage gate with zero HTTP calls (also inherited from `coord enforce on`).
-  `brain_start` tracks `bundle_sha256` per session (`bundle_unchanged: true` when unchanged) and
-  triggers `resync=true` automatically after context compaction.
+- **Stage gate & rule dedupe.** `RECALL_STAGE_GATE=on` (or `<data-dir>/stage-gate`) enables the
+  decoupled `<1 ms` local high-risk `PreToolUse` stage gate with zero HTTP calls (`off` by default
+  since `v0.7.6`; no longer inherited from `coord enforce on`). `brain_start` tracks `bundle_sha256`
+  per session (`bundle_unchanged: true` when unchanged) and triggers `resync=true` automatically
+  after context compaction.
+- **Sleep consolidation & legacy `consolidate` retirement (`v0.7.6`).** Sleep Stages 2–4 now own
+  consolidation and LLM discovery using SQL keyset watermark draining, cross-program
+  `session_commands` pairing + `T0` turn mining, episodic transcript `RuleSafetyGate` fixes, atomic
+  multi-CLI call caps, and exclusive routing of `global/rules/*` candidates to `db_only`-acceptable
+  `proposals` (zero silent mutations). The legacy `consolidate` job kind is retired (cap entries in
+  `RECALL_JOB_CAPS` warn instead of failing, and queued rows drain as no-ops; `Role::Consolidate`
+  remains and `standing_refresh` stays manual-only).
 - **Fails closed.** A machine that has opted in refuses a push, deploy or migration check when the
   server cannot be asked (an outage, a timeout, a 5xx) or answers without a plain `enabled`. If the
   server is down and you must go on, run `civyk-recall coord enforce off` on that machine and

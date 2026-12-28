@@ -59,7 +59,7 @@ For manual Docker Compose, LAN HTTPS, or headless server installs, see [docs/ins
 - **Save decisions online or offline.** Capture learnings, bugs, and decisions once (`brain note` or the web UI). Secrets and prompt-injection patterns are blocked automatically. Offline? Notes wait safely in a local queue and sync when you reconnect (`agent spool drain | retry | archive`).
 - **Find past decisions & keep personal preferences private.** Ask plain-English questions with hybrid `search` (semantic auto-embedding is on by default — zero external API keys needed). Keep personal habits in your private `user:<handle>` profile across every project.
 - **Understand any codebase faster.** Ask *"Where do we retry failed payments?"* and find `scheduleNextAttempt` across 11 languages, even when names don't match. Check callers, blast radius, and impacted tests before editing — and read a repository wiki that stays updated automatically.
-- **Run multiple AI agents together safely (opt-in).** When enabled, parallel Claude Code, Codex CLI, and Antigravity sessions share live status, message each other, and lock files so edits don't collide. Watch it live in the real-time console Inbox and Sessions views.
+- **Run multiple AI agents together safely (on by default).** Parallel Claude Code, Codex CLI, and Antigravity sessions stay zero-leak when solo and share live status, fact-based peer challenge, messages, and file locks when active so edits don't collide. Watch it live in the real-time console Inbox and Sessions views.
 - **Share team checklists & keep memory tidy automatically.** Write a `SKILL.md` checklist once and sync it across 5 tools (`brain skills sync`). Background Sleep merges duplicate notes and archives old closed loops with **30-day undo**.
 - **Bring your own local or cloud models & cap spend.** Connect Ollama, LM Studio, Claude, Codex, Anthropic API, or Gemini with ordered fallback chains and hard daily spending limits — while CLI tool usage analytics stay strictly on your machine.
 
@@ -71,7 +71,7 @@ For manual Docker Compose, LAN HTTPS, or headless server installs, see [docs/ins
 | --- | --- |
 | **Session history replay** | Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf |
 | **Skill sync (`brain skills sync`)** | Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor |
-| **Live messaging & edit coordination (opt-in)** | Claude Code, Codex CLI, Antigravity |
+| **Live messaging & edit coordination (on by default)** | Claude Code, Codex CLI, Antigravity |
 
 `civyk-recall setup` configures installed clients automatically with rollback receipts; `civyk-recall init` supports 21+ clients.
 
@@ -119,10 +119,10 @@ Follow the **12-chapter Video User Manual** (`2560x1440`, YouTube auto-captions)
 
 - **Local-first & private:** Uncommitted code stays on your workstation. CLI usage analytics stay host-local over a 90-day rolling window. Bundled `all-MiniLM-L6-v2` ONNX embeddings run offline with zero external API calls.
 - **Measured accuracy:** **91.0%** mean across 100 held-out LongMemEval-S questions with zero remote LLM calls at write time ([benchmark details](docs/benchmarks/2026-11-29-longmemeval.md)).
-- **Compact agent footprint:** 12 core MCP tools (`<= 2,500` tokens by default; conditional 13th `coord` tool when coordination is enabled).
+- **Compact agent footprint:** 13 MCP tools (`<= 10.8 KB` — 12 core tools plus `coord` on by default; set `RECALL_COORDINATION_ENABLED=false` for 12 core tools only).
 - **Verified releases:** SHA-256 checksums + Sigstore Cosign signatures on client archives (`SHA256SUMS.sigstore.json`). Docker containers run non-root with read-only root filesystems.
 - **Plain limits:**
-  - Coordination is **off by default** (enable via server config + `civyk-recall coord enforce on`; Codex also needs `/hooks` trust). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, etc.), not arbitrary shell redirects (`>`, `sed -i`, `cp`); pushes/deploys/migrations use `civyk-recall rule-check ask`.
+  - Coordination is **on by default** (solo sessions stay zero-leak; disable server-wide with `RECALL_COORDINATION_ENABLED=false` or per machine with `civyk-recall coord enforce off`; Codex also needs `/hooks` trust; `RECALL_STAGE_GATE` stays opt-in `off` by default). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, etc.), not arbitrary shell redirects (`>`, `sed -i`, `cp`); pushes/deploys/migrations use `civyk-recall rule-check ask`.
   - Direct MCP/CLI wiki generation works out of the box; automated background `wiki_refresh` synthesis requires the optional `--profile worker` container.
   - Set `RECALL_MEMORY_AUTO_EMBED=false` only if you want lexical-only memory search; set `RECALL_SEED_DEFAULT_RULES=false` to start with an empty `global` bank.
 
@@ -136,9 +136,9 @@ For full topology, security model, and sizing tables, see [docs/how-it-works.md]
 | --- | --- |
 | [docs/install.md](docs/install.md) | Cross-OS install, onboarding, LAN HTTPS, remote access, uninstall |
 | [docs/how-it-works.md](docs/how-it-works.md) | Plain-language overview, containers, backups, FAQ |
-| [docs/mcp-tools.md](docs/mcp-tools.md) | The 12 core MCP tools (+ conditional `coord`) & CLI contracts |
+| [docs/mcp-tools.md](docs/mcp-tools.md) | The 13 MCP tools (12 core + `coord`) & CLI contracts |
 | [docs/commands.md](docs/commands.md) | Full CLI reference (`civyk-recall`, `brain`, server, models, daemon) |
-| [docs/coordination.md](docs/coordination.md) | Opt-in multi-agent messaging, file locks & hooks |
+| [docs/coordination.md](docs/coordination.md) | Multi-agent messaging, peer challenge, file locks & hooks |
 | [docs/operations.md](docs/operations.md) | Self-hosting, sizing tiers, backups, upgrades, incident runbook |
 | [docs/default-rules/](docs/default-rules/README.md) | Starter global rules seeded on fresh installs |
 | [docs/benchmarks/](docs/benchmarks/2026-11-29-longmemeval.md) | Retrieval evaluation setup, scores & limits |

@@ -5,11 +5,14 @@ they cannot see each other. One agent edits a file another is rewriting, two pus
 two start a deploy. Cross-agent coordination gives them a shared view of who is working, a way to
 claim a resource, and a way to talk, across Claude Code, Codex and Antigravity.
 
-It is **off by default** and needs two steps to turn on (below). Until both are done, nothing in
-this page happens and your agents behave as they did before. In `v0.6.0–v0.6.2`, coordination runs on
-Coordination v2 (`0108_coord_v2_identity_lifecycle.sql`) with a real-time SSE EventBus across the web
-UI and `/coord` routes, a conditional 13th `coord` MCP tool when `RECALL_COORDINATION_ENABLED=true`,
-and a lock fast-path.
+Since **`v0.7.6`**, cross-agent coordination is **on by default** on the server
+(`RECALL_COORDINATION_ENABLED=true`, exposing the 13th `coord` MCP tool within `<= 10.8 KB`; set
+`false` to disable) and client hooks auto-run when signed in (`coord enforce` `mode=auto`, with solo
+zero-leak via `auto_ephemeral` folding and a `>= 2` live-peer gate). Fail-closed `rule-check` and
+release-script fencing stay opt-in via `civyk-recall coord enforce on`, and `coord enforce off`
+disables both hooks and gates locally with zero network calls. It runs on Coordination v2
+(`0108_coord_v2_identity_lifecycle.sql`) with a real-time SSE EventBus across the web UI and `/coord`
+routes, plus **Proactive Fact-Based Peer Challenge** (`coordination.md` `rev: 3`).
 
 ## What it gives
 
@@ -18,7 +21,7 @@ and a lock fast-path.
 | **Presence** | Each agent session registers itself (provider, model, machine, repository, branch, task) and keeps a heartbeat. `coord sessions` lists the live ones. A session that stops sending heartbeats goes stale. |
 | **Leases** | A session takes an exclusive claim on a named resource for a limited time, for example a deploy target, a release, a branch or a set of files. Each lease carries a fencing token that only goes up. A second session that asks for an overlapping resource is refused. |
 | **Intents** | A session announces work it is about to do (`deploy`, `release`, `migration`, `edit`, `merge`, `gc` or `other`) and sees which active intents and leases overlap. |
-| **Peer messages** | Short messages from one session to another (`direct`), to a topic or to everyone (`broadcast`), of kind `info`, `announcement`, `question`, `handoff` or `conflict`. |
+| **Peer messages** | Short messages from one session to another (`direct`), to a topic or to everyone (`broadcast`), of kind `info`, `announcement`, `question`, `handoff`, `conflict`, `proposal`, or `critique` — supporting Proactive Peer Challenge flags (`--evidence`, `--severity blocker\|better\|gap`, `--stance challenge\|counter\|accept_verified\|defer_to_owner`, `--round 1-10`) with non-blocking `warnings`. |
 | **Conflicts** | A session can report a clash with a peer. An admin decides in the Inbox: award the resource to one session, or dismiss. A conflict is dismissed on its own when its sessions end. |
 | **Screens** | The Health page shows a **Coordination** panel (counts and active leases; an admin can force a release). The Inbox lists open conflicts under **Needs a decision** and shows peer messages read-only. The Sidebar's Inbox count includes open conflicts, not messages. |
 
@@ -36,19 +39,39 @@ Resource names:
 | `worktree:<machine>:<path>` | A linked worktree on one machine |
 | `docker:<stack>`, `db:<target>` | A compose stack, a database |
 
-## Turn it on: two steps
+## Enabled by default and 3-state client policy
 
-1. **On the server**, set `RECALL_COORDINATION_ENABLED=true` in `.env` and restart:
-   `docker compose up -d`. `civyk-recall coord status` then answers `"enabled": true`. While the
-   setting is off the `/coord` routes answer `coordination_disabled`.
-2. **On each machine that should take part**, its owner runs `civyk-recall coord enforce on`. The
-   opt-in is kept for the signed-in server and tenant. `coord enforce status` shows it and
-   `coord enforce off` withdraws it (`off --all` clears every opt-in).
+1. **On the server**, `RECALL_COORDINATION_ENABLED=true` is the default since `v0.7.6` (set `false`
+   in `.env` and restart to disable, returning `coordination_disabled` on `/coord` routes).
+   `civyk-recall coord status` reports `"enabled": true`.
+2. **On each signed-in machine**, `civyk-recall coord enforce` uses 3 states:
+   - **`auto` (default when unset):** agent hooks auto-run when signed in (with a `<250 ms` offline
+     negative cache and solo zero-leak folding), while fail-closed `rule-check` and release-script
+     gates stay dormant.
+   - **`on` (`civyk-recall coord enforce on`):** hooks run **and** fail-closed `rule-check` /
+     `release-gate` checks activate (refusing when the server cannot be reached or returns an
+     invalid status).
+   - **`off` (`civyk-recall coord enforce off [--all]`):** disables both hooks and gates locally
+     with zero network calls (`off --all` clears every server until a later per-server `enforce on`).
 
-Until step 2 is done on a machine, its agent hooks, its `rule-check` and the release scripts make
-**no network call** about coordination and behave as before. Once a machine has opted in, these
-checks fail closed: if the server cannot be asked, or answers without a plain `enabled` value, the
-check refuses. The web UI and the `civyk-recall coord` CLI need only step 1.
+`civyk-recall coord enforce status` shows the active mode (`"mode"`, `"hooks"` in `--json`). The
+web UI and the `coord` CLI and MCP tool need only the server setting. `RECALL_STAGE_GATE` is now
+decoupled opt-in (`off` by default).
+
+## Proactive peer challenge
+
+Both Lead and Builder peers proactively challenge flawed assumptions, symptom patches, missed edge
+cases, and simpler root-cause alternatives on shared or risky plans, handoffs, and reviews
+([`docs/default-rules/coordination.md`](default-rules/coordination.md), `rev: 3`):
+
+- Classify findings with `--severity blocker|better|gap` (never block on subjective style).
+- Record debate posture with `--stance challenge|counter|accept_verified|defer_to_owner` and
+  `--round 1-10` (strict 2-round convergence cap before opening a `conflict` or deferring to owner).
+- Ground every `critique` in repeatable `--evidence <kind:target>` refs (`file_line`, `commit`,
+  `test`, `record`, `symbol`); unverified hunches go as `question`.
+- The server stays non-blocking and returns soft `warnings` (printed to stderr by the CLI) when a
+  `critique` omits `evidence_refs` or when `challenge_round > 2`. On MCP `coord`, top-level
+  `severity`, `stance`, `challenge_round`, and `evidence_refs` arguments are folded into `metadata`.
 
 ## Wire the agents
 
@@ -116,8 +139,10 @@ is found, hook activity keeps the session alive instead. If the server has marke
 
 ## Try it
 
-You need a server with `RECALL_COORDINATION_ENABLED=true`, a signed-in machine, and two agents (say
-Claude Code and Codex) wired as above with `coord enforce on` run and Codex's hooks approved.
+You need a server with `RECALL_COORDINATION_ENABLED=true` (default since `v0.7.6`), a signed-in
+machine (not set to `coord enforce off`), and two agents (say Claude Code and Codex) wired as above
+with Codex's hooks approved in `/hooks`. Run `civyk-recall coord enforce on` if you also want
+fail-closed `rule-check` and release-script fencing.
 
 1. **Check the server.** `civyk-recall coord status` answers `enabled: true`.
 2. **Start both agents in the same repository.** Each registers when its session starts. List them:

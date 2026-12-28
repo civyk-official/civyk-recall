@@ -130,9 +130,10 @@ a backup journal.
 
 `init` also wires the [cross-agent coordination](coordination.md#wire-the-agents) hooks (`hook coord`)
 for Claude Code (user-global `~/.claude/settings.json`, including debounced `Stop`/`SubagentStop`
-turn upserts), Codex (`~/.codex/config.toml`) and Antigravity (`~/.gemini/config/hooks.json`). They
-do nothing until the server has coordination on and you run `civyk-recall coord enforce on`.
-Enabling `RECALL_STAGE_GATE=on` activates the local `<1 ms` high-risk `PreToolUse` stage gate. Two
+turn upserts), Codex (`~/.codex/config.toml`) and Antigravity (`~/.gemini/config/hooks.json`). Since
+`v0.7.6`, wired hooks auto-run when signed in (`coord enforce` `mode=auto`; `coord enforce off`
+disables locally; `coord enforce on` adds fail-closed `rule-check`/`release-gate`). `RECALL_STAGE_GATE=on`
+is decoupled opt-in for the local `<1 ms` high-risk `PreToolUse` stage gate (`off` by default). Two
 things the apply prints need you:
 
 - Codex runs a new or changed hook only after you trust it in Codex with `/hooks`. `init` never
@@ -218,23 +219,25 @@ trimmed. `tools trim --restore` removes every entry it wrote.
 
 ## Cross-agent coordination
 
-How the parts fit, with a walkthrough, is in [Cross-agent coordination](coordination.md). It is off
-until the server sets `RECALL_COORDINATION_ENABLED=true` and each machine's owner runs
-`civyk-recall coord enforce on`.
+How the parts fit, with a walkthrough, is in [Cross-agent coordination](coordination.md). Since
+`v0.7.6`, coordination is **on by default** on the server (`RECALL_COORDINATION_ENABLED=true`; set
+`false` to disable) and client hooks auto-run when signed in (`coord enforce` `mode=auto`, solo
+zero-leak). Fail-closed `rule-check` and release-script gates require `civyk-recall coord enforce on`,
+and `coord enforce off` disables hooks and gates locally.
 
 ### `civyk-recall coord`
 
 Presence, leases, intents, peer messages and conflicts over the server's `/coord` routes, with this
-machine's saved sign-in (or `--data-dir`). While the server has coordination off, calls answer
-`coordination_disabled` and exit 4. Enforcement on this machine (the agent hooks, the `rule-check`
-push, deploy and migration checks and the release scripts) stays dormant until the owner opts in
-with `coord enforce on`: before that nothing asks the server. Once opted in, it fails closed when
-the server cannot answer.
+machine's saved sign-in (or `--data-dir`). If the server disables coordination, calls answer
+`coordination_disabled` and exit 4. Enforcement on this machine uses 3 states: `auto` (default when
+unset: hooks auto-run with `<250 ms` offline negative cache, fail-closed gates dormant), `on`
+(hooks + fail-closed `rule-check`/`release-gate`), and `off` (`off --all` globally — disables hooks
+and gates locally with no network call).
 
 | Subcommand | Purpose |
 | --- | --- |
 | `status` | Whether coordination is on, live counts and the caps |
-| `enforce on\|off\|status [--all]` | Opt this machine in for the signed-in server and tenant, opt it out (`off --all` clears every opt-in) or show it. The opt-in is an owner-only file under `<data dir>/coord-enforce/`. Each form also reads Codex's `config.toml` (`CODEX_HOME`, else `~/.codex`) and names coordination hooks wired there that Codex has not trusted yet (`--json`: `codex_hooks.wired`, `codex_hooks.untrusted`); approve them in Codex with `/hooks` |
+| `enforce on\|off\|status [--all]` | Manage the 3-state local policy for the signed-in server and tenant (`auto` default when unset, `on` for fail-closed gates, `off` / `off --all` to disable locally). `--json` emits `"mode"` (`"auto"\|"on"\|"off"`) and `"hooks"` (`true\|false`), plus `codex_hooks.wired` and `codex_hooks.untrusted` when Codex `config.toml` (`CODEX_HOME`, else `~/.codex`) has untrusted wired coordination hooks awaiting `/hooks` approval |
 | `release-gate` | For scripts: prints `dormant` (not opted in, no server, or the server says coordination is off) or `active`; exits 4 when opted in and the status cannot be read |
 | `heartbeat --session ID --provider P --model M [--machine ID] [--repo-id R] [--project SLUG] [--branch B] [--worktree PATH] [--task TEXT] [--interval 10-600]` | Register or refresh a live session. The session token is stored in an owner-only file under `<data dir>/coord-sessions/` and never printed |
 | `sessions [--include-stale] [--provider P] [--repo-id R] [--project SLUG] [--limit 1-200]` | List sessions and their priority |
@@ -248,7 +251,7 @@ the server cannot answer.
 | `intent announce --session ID --action ACT --resource RES... --summary TEXT [--ttl 60-14400]` | Announce work (`deploy`, `release`, `migration`, `edit`, `merge`, `gc` or `other`) and see overlaps |
 | `intent list [--status S] [--session ID] [--resource RES] [--limit 1-200]` | List intents |
 | `intent complete --intent ID [--status completed\|cancelled]` | Finish or cancel an intent |
-| `msg send --session ID --scope direct\|topic\|broadcast --body TEXT [--to ID] [--topic T] [--kind info\|announcement\|question\|handoff\|conflict] [--ttl 60-86400]` | Send a peer message |
+| `msg send --session ID --scope direct\|topic\|broadcast --body TEXT [--to ID] [--topic T] [--kind info\|announcement\|question\|handoff\|conflict\|proposal\|critique] [--evidence KIND:TARGET]... [--severity blocker\|better\|gap] [--stance challenge\|counter\|accept_verified\|defer_to_owner] [--round 1-10] [--ttl 60-604800]` | Send a peer message; non-blocking server `warnings` print to stderr (e.g. `critique` without `evidence_refs`, `challenge_round > 2`) |
 | `msg inbox [--session ID] [--scope S] [--topic T] [--kind K] [--unread-only] [--include-sent] [--limit 1-200]` | List messages |
 | `msg ack --message ID --session ID` | Acknowledge a message |
 | `conflict report --session ID --resource RES --peer ID --summary TEXT` | Report a clash with a peer |
@@ -266,10 +269,10 @@ coordination off; 5 refused by sign-in or role; 6 transport or configuration err
 
 ```console
 $ civyk-recall coord enforce status
-coordination enforcement: off (server=https://recall.example.com tenant=default)
+coordination enforcement: auto (hooks=on, server=https://recall.example.com tenant=default)
 $ civyk-recall coord status --json
 {
-  "enabled": false,
+  "enabled": true,
   "live_sessions": 0,
   "active_leases": 0,
   "active_intents": 0,
@@ -280,9 +283,10 @@ $ civyk-recall coord status --json
 ### `civyk-recall hook coord`
 
 The hooks `init` wires into the agents. They are not run by hand. Every event first reads the
-machine's opt-in: if the machine has not opted in, it exits 0 at once, before reading its input or
-calling the server. Once opted in, a server that is off, not configured or unreachable also gives
-exit 0 and no output. One call takes at most 5 s.
+machine's 3-state `coord enforce` policy: when `off` (or unsigned), it exits 0 at once, before
+reading its input or calling the server. In `auto` (default when signed in) or `on`, it uses a
+`<250 ms` offline negative cache when unreachable; a server that is off, not configured or
+unreachable gives exit 0 and no output. One call takes at most 5 s.
 
 | Event | What it does |
 | --- | --- |

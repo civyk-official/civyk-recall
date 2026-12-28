@@ -46,9 +46,9 @@ Do not paste keys, session tokens, .env contents or admin.key. Replace host, mac
 - Did you index a repository? Languages and rough size:
 - Did a code tool answer correctly? Examples of right and wrong answers:
 
-## Coordination (0.3.0, off by default)
+## Coordination (enabled by default since `v0.7.6`)
 
-- Did you turn it on (server setting `RECALL_COORDINATION_ENABLED=true` and `civyk-recall coord enforce on`)? yes / no, and why not:
+- Did you keep it enabled (`RECALL_COORDINATION_ENABLED=true` default, hooks auto-enabled when signed in), opt into fail-closed gates (`civyk-recall coord enforce on`), or disable it (`civyk-recall coord enforce off`)? yes / no, and why:
 - For Codex: did you trust the hooks with `/hooks`? Did `civyk-recall coord enforce status` show them as trusted?
 - Did each agent see the others in `civyk-recall coord sessions`? yes / no
 - Was a file edit under another session's lease refused? yes / no / not tried

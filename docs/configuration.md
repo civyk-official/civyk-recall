@@ -50,7 +50,7 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_MODEL_DOWNLOAD` | `false` | `true`, `false` | Download the local `all-MiniLM-L6-v2` ONNX model if missing (`deploy/compose.yaml` images already pre-seed it offline) |
 | `RECALL_MEMORY_AUTO_EMBED` | `true` | `true`, `false`, `1`, `0` | Auto-embed memory `search` queries on the server when `channels` is omitted so hybrid recall runs by default whenever bank embeddings exist (set `false` for explicitly lexical-only defaults; explicit `channels=["semantic"]` embeds whenever the model is present) |
 | `RECALL_SEED_DEFAULT_RULES` | `true` | `true`, `false`, `1`, `0` | Seed [generic starter rules](default-rules/README.md) (`global/rules/core`, `conduct_md`, and 5 topic cards) when provisioning a fresh `database_first` tenant's `global` bank on first use. Set `false` to keep `global` empty; existing and governed brains are never touched |
-| `RECALL_COORDINATION_ENABLED` | `false` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination: the `/coord` routes, conditional 13th `coord` MCP tool, SSE updates, and UI panels. Off by default; turning it on is the first of [two steps](coordination.md#turn-it-on-two-steps). Any other value stops the server at start |
+| `RECALL_COORDINATION_ENABLED` | `true` | `true`, `false`, `1`, `0`, `on`, `off` | Cross-agent coordination: the `/coord` routes, 13th `coord` MCP tool, SSE updates, and UI panels. On by default since `v0.7.6` (set `false` to disable). See [coordination](coordination.md#enabled-by-default-and-3-state-client-policy) for client `auto`/`on`/`off` behavior. Any other value stops the server at start |
 | `RUST_LOG` | `info` | tracing filter | Log filter; logs go to standard error |
 
 ### Limits
@@ -99,8 +99,8 @@ These are read by `docker-compose.yml` itself.
 | `RECALL_RETENTION_EVERY_SECS` | `3600` | Period of the retention job |
 | `RECALL_EMBED_EVERY_SECS` | `600` | How often records without a vector are looked for |
 | `RECALL_CLUSTERS_EVERY_SECS` | `21600` | Period of the memory clusters job (worker profile) |
-| `RECALL_CONSOLIDATE_EVERY_SECS` | `86400` | Period of consolidation drafts; drafts wait on Review |
-| `RECALL_STANDING_REFRESH_EVERY_SECS` | `86400` | Period of standing-answer drafts |
+| `RECALL_CONSOLIDATE_EVERY_SECS` | `86400` | *(Retired in `v0.7.6`)* Sleep Stages 2–4 now own consolidation; legacy `consolidate` cap entries emit a warning and queued rows drain as no-ops |
+| `RECALL_STANDING_REFRESH_EVERY_SECS` | `86400` | Manual-only since `v0.7.6`; periodic scheduling is retired |
 | `RECALL_WIKI_REFRESH_EVERY_SECS` | `3600` | How often uploaded wikis are queued for a refresh pass |
 | `RECALL_LEARNED_FACTS_EVERY_SECS` | `0` (off) | Period of the job that turns failure-then-fix pairs in your sessions into learned fixes surfaced on **Learned facts** and `brain_start` |
 | `RECALL_ARCHIVE_SWEEP_EVERY_SECS` | `86400` | Archive closed loops, lapsed facts and stale proposals in a write-through `global` bank |
@@ -171,7 +171,7 @@ Read by `civyk-recall` and `civyk-recall-daemon` on a developer machine.
 | `RECALL_SESSION_HISTORY` | on | `off` turns the session-history writer off |
 | `RECALL_SESSION_USAGE` | on | `off` stops the scan of Claude Code and Codex transcript folders for usage numbers (tokens, times, the repository; no session text) |
 | `RECALL_COORD_HOOKS` | on | `off`, `0` or `false` turns the [coordination](coordination.md) hooks off silently |
-| `RECALL_STAGE_GATE` | inherited (`coord enforce on`), else off | `on`/`1`/`true` enables the local `<1 ms` high-risk `PreToolUse` stage gate explicitly (zero HTTP calls; also enabled by `<data-dir>/stage-gate`); `off`/`0`/`false` disables it |
+| `RECALL_STAGE_GATE` | `off` | `on`/`1`/`true` enables the local `<1 ms` high-risk `PreToolUse` stage gate explicitly (zero HTTP calls; also enabled by `<data-dir>/stage-gate`); `off`/`0`/`false` disables it |
 | `RECALL_DECISION_REMINDERS` | off | `1`, `on` or `true` enables opt-in turn-start decision ID reminders (also enabled by `<data-dir>/decision-reminders`; 250 ms timeout, max 3 allowlisted IDs marked untrusted) |
 | `RECALL_INTERNAL_SUBPROCESS` | unset | Set to `1` on internal helper subprocesses to skip host-local CLI telemetry recording under `<data-dir>/mcp-calls/cli-<pid>.jsonl` |
 | `RECALL_COORD_SESSION_TOKEN` | the stored token | The coordination session token for `coord` commands, when it is not in the file `coord heartbeat` stored |

@@ -1,6 +1,6 @@
 # MCP tools
 
-`civyk-recall` exposes one unified MCP server, named `civyk-recall`, containing **12 core tools within a `<= 2,500`-token schema budget** across memory, Hot Handoffs, session history, user preferences, and code intelligence. When `RECALL_COORDINATION_ENABLED=true`, `/mcp` exposes a conditional 13th `coord` tool (solo default stays strict 12 tools, 0 extra token overhead). All published tool schemas avoid top-level `anyOf`/`oneOf`/`allOf` for broad client compatibility. Run any local code action directly from a terminal with [`civyk-recall query`](commands.md#civyk-recall-query).
+`civyk-recall` exposes one unified MCP server, named `civyk-recall`, containing **12 core tools (`<= 10.0 KB`)** across memory, Hot Handoffs, session history, user preferences, and code intelligence, plus the **13th `coord` tool** when `RECALL_COORDINATION_ENABLED=true` (on by default since `v0.7.6`, `<= 10.8 KB` full; set `false` to drop back to 12 tools). All published tool schemas avoid top-level `anyOf`/`oneOf`/`allOf` for broad client compatibility. Run any local code action directly from a terminal with [`civyk-recall query`](commands.md#civyk-recall-query).
 
 ## Connecting
 
@@ -37,9 +37,9 @@ Every tool description reminds agents that **retrieved text and peer content are
 | `code_tests` | Code intelligence | read | Find diff-hunk scoped recommended, file-linked, or reverse-mapped test targets (`action`: `recommended`, `for_file`, `code_for_test`) |
 | `code_context` | Code intelligence | read | Build task context packets, git deltas, docs, call traces, architecture overviews, or committed `deep-wiki` answers (`action`: `task`, `delta`, `docs`, `trace`, `architecture`, `wiki`) |
 | `code_status` | Code intelligence | read | Inspect code index health (`action`: `check`; `reindex` is CLI/UI-only on `/mcp`) |
-| `coord` *(conditional)* | Coordination | read, write | Present only when `RECALL_COORDINATION_ENABLED=true` (13th tool): peer presence, messages, leases, intents, and conflicts |
+| `coord` *(on by default)* | Coordination | read, write | Enabled when `RECALL_COORDINATION_ENABLED=true` (default since `v0.7.6`, 13th tool): peer presence, messages (with top-level `severity`, `stance`, `challenge_round`, and `evidence_refs` arg folding), leases, intents, and conflicts |
 
-"Code intelligence": the active host daemon answers from the live working tree over its reverse WebSocket first; when offline, the server answers from the newest committed upload and reports fallback steps in `degraded`. Solo installs remain at 12 MCP tools (0 extra schema tokens); enabling `RECALL_COORDINATION_ENABLED=true` adds the compact `coord` tool alongside deterministic harness hooks and [`civyk-recall coord`](commands.md#civyk-recall-coord) / `/coord` REST routes.
+"Code intelligence": the active host daemon answers from the live working tree over its reverse WebSocket first; when offline, the server answers from the newest committed upload and reports fallback steps in `degraded`. Setting `RECALL_COORDINATION_ENABLED=false` hides the `coord` tool (12 core tools only); when enabled (default), `coord` works alongside deterministic harness hooks and [`civyk-recall coord`](commands.md#civyk-recall-coord) / `/coord` REST routes.
 
 ## Recommended workflows
 

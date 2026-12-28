@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.6] - 2026-12-28
+
+> **Upgrade note:** Pre-`0.7.6` `civyk-recall coord enforce off` deleted the local opt-in file; machines that previously opted out should re-run `civyk-recall coord enforce off` once after upgrading if they want hooks disabled.
+
+### Added
+
+- **Proactive Fact-Based Peer Challenge (`coordination.md` `rev: 3`):** upgraded starter coordination rules with bidirectional `[BLOCKER]`/`[BETTER]`/`[GAP]` challenge duty, 2-round convergence cap, anti-harmful-shift verification, and untrusted-data authority firewall. Added selective `Plan` and `Verify`/`Merge` checklist nudges, static allowlisted hook cues, `civyk-recall coord msg send --severity/--stance/--round` with non-blocking stderr `warnings` (missing `evidence_refs` on `critique`, `challenge_round > 2`), and top-level MCP `coord` arg folding into `metadata`.
+- **Sleep Consolidation Stages 2–4 LLM discovery & rule consolidation:** added cross-program `session_commands` pairing + `T0` turn mining, atomic `cli_calls_used` & multi-CLI cap enforcement, and exclusive routing of `global/rules/*` candidates to `db_only`-acceptable `proposals` with zero silent mutations.
+- **Shared XSS-safe UI Markdown renderer & Sleep synthesis digest:** added pure React JSX `Markdown.tsx` (no `dangerouslySetInnerHTML`) for Inbox Sleep digests, Review consolidation/standing proposals (with `Show raw source` toggle), and Markdown record cards, plus the structured `## Sleep Synthesis & LLM Discovery` section in Sleep digest reports.
+
+### Changed
+
+- **Coordination on by default & 3-state client policy:** `RECALL_COORDINATION_ENABLED=true` is now the server default (13 MCP tools `<= 10.8 KB`; set `false` to disable), with solo zero-leak via `auto_ephemeral` folding and a `>= 2` live-peer gate. Clients use 3-state `coord enforce` (`auto` default runs hooks when signed in with a `<250 ms` offline negative cache, `on` adds fail-closed `rule-check`/`release-gate`, `off` / `off --all` disables hooks and gates locally with zero network calls; `--json` emits `"mode"` and `"hooks"`).
+- **`RECALL_STAGE_GATE` decoupled opt-in:** defaults to `off` and is no longer inherited from `coord enforce on` (enable explicitly via `RECALL_STAGE_GATE=on` or `<data-dir>/stage-gate`).
+- **Legacy `consolidate` job retired:** Sleep owns consolidation; `RECALL_JOB_CAPS` entries for `consolidate` emit a warning instead of failing, and queued rows drain as no-ops while `Role::Consolidate` remains available and `standing_refresh` stays manual-only.
+
+### Fixed
+
+- **Sleep Stage 2–4 transcript wedge & safety gate:** replaced the transcript watermark drain with SQL keyset paging to eliminate stalls, and fixed episodic transcript handling in `RuleSafetyGate`.
+- **Sleep Stage 0–6 reliability fixes:** offloaded `plan_sleep` to `tokio::task::spawn_blocking` to prevent 60 s job-lease expiry, added `T0_OWNER_DIRECT` turn filtering, prioritized Stage 4 rule consolidation ahead of transcript backlog, added `is_near_duplicate_title` near-duplicate learning dedup (plus prioritized `learning/sleep-*` titles and `source_refs`), and sorted `session_commands` chronologically.
+
 ## [0.7.5] - 2026-12-28
 
 ### Added
@@ -468,7 +489,8 @@ First public release.
 - The separate code endpoint `/mcp/code`. Use the `code_*` tools on `/mcp`. The unlisted tools
   `code_symbols`, `code_changes` and `reindex` are still answered for one release.
 
-[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.5...HEAD
+[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.6...HEAD
+[0.7.6]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.6
 [0.7.5]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.5
 [0.7.4]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.4
 [0.7.3]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.3
