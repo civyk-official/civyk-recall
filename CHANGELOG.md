@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.4] - 2026-12-28
+
+### Added
+
+- **`civyk-recall setup --skip-repo`:** updates user-home configs, hooks, Antigravity tool schemas, protocol blocks, and bundled skills without touching repository files.
+- **Drift-aware `civyk-recall doctor` / `doctor --fix`:** `harnesses_and_schemas` now reuses the canonical `setup` planner to detect missing, changed, or outdated hooks, MCP configs, protocol blocks, Antigravity schemas, and bundled skills even when one Recall hook already exists, converging idempotently on `doctor --fix`.
+- **Post-release public-path smoke test:** added `scripts/release/verify_public_release.sh <tag>` to verify published release archives, checksums/signatures, isolated `setup`, `doctor`, drift-healing `doctor --fix`, `upgrade --dry-run`, and GHCR image manifests.
+
+### Fixed
+
+- **`civyk-recall upgrade` now spawns the newly installed binary:** after swapping binaries and restarting the daemon, `upgrade` runs the *new* binary's `setup --skip-repo --yes --json` (bounded 30 s timeout, process-group kill on timeout, capped stderr capture, and `RECALL_INTERNAL_SUBPROCESS=1`) so newly added hooks and bundled skills apply on the first upgrade instead of running the old binary's in-process setup (falls back without `--skip-repo` when downgrading below `v0.7.4`).
+
 ## [0.7.3] - 2026-12-28
 
 ### Added

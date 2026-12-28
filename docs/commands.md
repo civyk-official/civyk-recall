@@ -102,6 +102,7 @@ second one exits 3.
 Discovers installed AI coding agents (`claude-code`, `codex`, `antigravity`, `gemini-cli`, `cursor`, `windsurf`), registers the unified 12-tool `brain mcp` stdio server in each client's config cleanly, writes repo-local instructions (listed in `.git/info/exclude` unless `--team` is passed), and records a reversible SHA-256 receipt under `<data dir>/setup-receipts/`.
 
 - `civyk-recall setup --plan` prints changes without writing anything.
+- `civyk-recall setup --skip-repo` updates only user-home configs, hooks, schemas, protocol blocks, and bundled skills without touching repository files (also invoked by `civyk-recall upgrade` using the newly installed binary and by drift-aware `civyk-recall doctor --fix`).
 - `civyk-recall setup --rollback [<receipt>]` restores files from the last (or named) receipt if untouched by manual edits.
 - `civyk-recall setup --sync-mcp` copies third-party MCP definitions safely between installed clients (`<redacted>` secret previews, reversible via `--rollback`).
 
