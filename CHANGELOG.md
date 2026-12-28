@@ -468,6 +468,10 @@ First public release.
 - The separate code endpoint `/mcp/code`. Use the `code_*` tools on `/mcp`. The unlisted tools
   `code_symbols`, `code_changes` and `reindex` are still answered for one release.
 
-[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.5...HEAD
+[0.7.5]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.5
+[0.7.4]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.4
+[0.7.3]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.3
+[0.7.1]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.1
 [0.7.0]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.0
 [0.1.0]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.1.0
