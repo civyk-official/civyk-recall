@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.8] - 2026-12-29
+
+### Added
+
+- **Projects UI with 30-day soft-delete, restore, and auto-purge (migration `0115`):** added the `/projects` Web UI and 3 admin REST routes (`GET /v1/tenants/{tenant}/projects`, `POST .../projects/{key}/soft-delete` requiring `{"confirm": "<key or display_name>"}`, and `POST .../projects/{key}/restore`), daemon `DeletedRepoTracker`, and automated 30-day permanent purge via maintenance retention (`system:retention`). Protected bank kinds (`global`, `legacy`, `user`, `scratch`, `harness`, `wiki`) and non-`steady` cutover banks are refused, and `audit_log` and `agent_session_usage` are always preserved.
+- **Universal bundled `code-health-setup` skill:** added stack-agnostic `deploy/skills/code-health-setup/SKILL.md` under `.civyk-recall-bundled.json` (alongside `recall-audit` and `civyk-recall-code`), installed via `civyk-recall setup`/`onboard` and verified by `doctor --fix` and `scripts/release/verify_public_release.sh`.
+- **Pinned code-health gate & baseline ratchet:** added `scripts/code-health.sh` and integrated pinned `cargo-machete 0.10.1`, `ruff 0.17.8`, `vulture 2.16`, `knip 6.59.0`, and `jscpd 5.5.0` with a fail-closed line-shift-immune ratchet into `scripts/gate.sh`, alongside dead-code, duplicate-cluster, and test cleanup.
+
+### Changed
+
+- **Stage-rules guardrails, local routing & starter default rules:** hardened `stage_rules` guardrails, local routing, and `pending_closeout` enforcement, and updated starter `docs/default-rules/*` (`README.md`, `_conduct-digest.md`, `coordination.md`, `engineering-principles.md`, and `sdlc.md` with the Code Health & Quality Gates rule promotion).
+
 ## [0.7.7] - 2026-12-28
 
 ### Added
@@ -509,7 +521,8 @@ First public release.
 - The separate code endpoint `/mcp/code`. Use the `code_*` tools on `/mcp`. The unlisted tools
   `code_symbols`, `code_changes` and `reindex` are still answered for one release.
 
-[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.7...HEAD
+[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.8...HEAD
+[0.7.8]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.8
 [0.7.7]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.7
 [0.7.6]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.6
 [0.7.5]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.5

@@ -1,8 +1,8 @@
 ---
 id: global/rules/engineering-principles
 status: active
-rev: 3
-updated: 2026-12-26
+rev: 4
+updated: 2026-12-29
 scope: global
 summary: "End-to-end analysis, 8-line Solution Brief, reuse order, single source of truth, and 0 warnings"
 ---
@@ -10,7 +10,7 @@ summary: "End-to-end analysis, 8-line Solution Brief, reuse order, single source
 
 ## Design Gate & Solution Brief
 
-Before editing source files (even after `"all"`, `"yes"`, or `"go ahead"`), inspect the real code/logs and state an 8-line Solution Brief:
+Before editing source files (even after `"all"`/`"yes"`/`"go ahead"`), MUST inspect code/logs and state an 8-line Solution Brief:
 1. **Outcome** (user/operator result + measure) · 2. **Touches** (files, routes, configs, docs) · 3. **Gaps/conflicts** (compat, migrations, security, budgets) · 4. **Edge cases** (errors, concurrency, rollback) · 5. **Reuse** · 6. **Solution** (minimal root-cause fix in one place) · 7. **Tests** (unit, integration, live) · 8. **Deferred**.
 
 When `civyk-recall rule-check design-gate on` is active, record it via `civyk-recall rule-check brief record` (or `--trivial "<reason>"` for a single-file typo/copy fix).

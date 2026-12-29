@@ -239,6 +239,22 @@ A tenant whose `global` is stored in the database stays database-first until an 
 `global` and creates a git-backed one; notes without a project are then refused as on any governed
 install.
 
+### Deleting and restoring projects
+
+Use the **Projects** screen (`/projects`) in the web UI or the admin-only REST routes to retire a
+project cleanly with a 30-day recovery window:
+
+- `GET /v1/tenants/{t}/projects` — list active and soft-deleted projects.
+- `POST /v1/tenants/{t}/projects/{key}/soft-delete` — soft-delete a project (`project:<slug>` or
+  `repo:<repo_id>`) with body `{"confirm": "<key or display_name>"}`. Active background jobs for
+  the project are cancelled and the daemon tracks the tombstone via `DeletedRepoTracker`.
+- `POST /v1/tenants/{t}/projects/{key}/restore` — restore a soft-deleted project within 30 days.
+
+After 30 days (`deleted_projects.purge_after <= now()`), maintenance retention permanently purges
+the project's records, banks, and repositories as `system:retention`. Protected bank kinds
+(`global`, `legacy`, `user`, `scratch`, `harness`, `wiki`) and banks not in `cutover_state = 'steady'`
+are refused. `audit_log` and `agent_session_usage` are always preserved.
+
 ## Upgrade
 
 1. Take a backup with the running version and copy it off the host:
@@ -271,9 +287,11 @@ install.
    again. Every tenant that already holds data is marked `governed` and behaves as before.
 
    Migrations `0108` (`0108_coord_v2_identity_lifecycle.sql`, Coordination v2 identity/lifecycle),
-   `0109–0111` (audit fixes, retention, and SSE/cache support), and `0112` (worker claim tokens,
-   durable vector dirty flags, and wiki draft retry scheduling) run automatically on startup and
-   require no manual SQL steps. Take a backup before upgrading.
+   `0109–0111` (audit fixes, retention, and SSE/cache support), `0112` (worker claim tokens,
+   durable vector dirty flags, and wiki draft retry scheduling), and `0115`
+   (`0115_project_soft_delete.sql`, Projects 30-day soft-delete, restore, and automatic permanent
+   purge) run automatically on startup and require no manual SQL steps. Take a backup before
+   upgrading.
 5. Read the server's start-up log for `NOTICE` lines from the migrations:
    `docker compose logs server`.
 6. With the LAN HTTPS proxy on, recreate it so it reads its current Caddyfile (including the

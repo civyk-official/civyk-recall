@@ -1,8 +1,8 @@
 ---
 id: global/rules/coordination
 status: active
-rev: 3
-updated: 2026-12-28
+rev: 4
+updated: 2026-12-29
 scope: global
 summary: "Co-agent protocol: bootstrap, compact grammar, locks, scope, handoffs, constructive critique, and continuation"
 ---
@@ -36,3 +36,4 @@ summary: "Co-agent protocol: bootstrap, compact grammar, locks, scope, handoffs,
 - **Handoff payload:** Include exact changed file paths, verified test/command outcomes, remaining blockers, and `next_assigned` in `kind="handoff"` messages; persist durable decisions and open follow-ups via `brain_note` / `brain_loop`.
 - **Two-Profile Context Packets:** On cross-provider `START:`, `handoff`, and `question` messages, attach compact pointers and typed `evidence_refs` (`file_line`, `symbol`, `commit`, `test`) plus known contracts/pitfalls and owned boundaries (never raw file dumps) so receiving peers jump directly to target symbols without re-surveying the repo (reading exact lines verbatim before editing). For independent reviews/critiques, supply fact-only scope and omit hypotheses. Independent cross-provider peer sessions still MUST call `brain_start` (bounded intra-provider edit sub-agents consume the parent's packet).
 - **Multi-milestone continuation (`/goal`):** After completing a lane or milestone, post `DONE:`, release finished leases (`FREE:`), check peer inbox, and proceed directly to the next unblocked milestone or `/goal` item — do NOT pause prematurely unless blocked on a peer dependency or owner decision.
+- **Never idle while waiting:** While waiting on scheduled checks, builds, tests, reviews, peers or owner answers, do NOT sit idle — immediately pick up the next unblocked, in-scope, authorized item for the active project (open loops, upcoming task/release prep, known gaps, reviews, or cleanup) and keep peers supplied. `"Waiting"` alone is never a status report; preserve approvals, spend caps, machine load, project boundaries, and active leases/fencing tokens.

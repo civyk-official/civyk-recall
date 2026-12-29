@@ -215,7 +215,7 @@ trimmed. `tools trim --restore` removes every entry it wrote.
 
 `civyk-recall tools stats [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--json]` inspects host-local 90-day CLI tool-usage telemetry from `<data dir>/tool-usage-90d` (strictly local to the machine, never sent to Postgres or exports).
 
-`civyk-recall tools audit [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--md|--json]` emits a privacy-safe Markdown (default `--md`) or JSON audit report combining drained local tool usage, surface split, Recall-vs-builtin search ratio, unused Recall tools, spool counts, local gate flags, and an optional 1 s `GET /v1/version` probe (never leaks secrets or paths). `civyk-recall setup` and `onboard` also install the bundled `recall-audit` and `civyk-recall-code` skills under `.civyk-recall-bundled.json`.
+`civyk-recall tools audit [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--md|--json]` emits a privacy-safe Markdown (default `--md`) or JSON audit report combining drained local tool usage, surface split, Recall-vs-builtin search ratio, unused Recall tools, spool counts, local gate flags, and an optional 1 s `GET /v1/version` probe (never leaks secrets or paths). `civyk-recall setup` and `onboard` also install the bundled `recall-audit`, `civyk-recall-code`, and `code-health-setup` skills under `.civyk-recall-bundled.json`.
 
 ## Cross-agent coordination
 
