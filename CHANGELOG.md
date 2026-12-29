@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.9] - 2026-12-30
+
+### Added
+
+- **Origin-safe stale-while-revalidate `TreeCache` & proactive warming:** when the host daemon times out under heavy CPU load, `code_symbol`, `code_tests`, `code_context`, and semantic fallback immediately serve the last ready **committed** index for the same `(tenant, repo)` (strictly excluding `wt:*` and older `?ref=` entries by `last_used`, tagged `degraded: ["uploaded_index"]` with warming note) while kicking off background warming. Added reserved speculative warm permits (`4/8`), `post_commit` exact Postgres `committed_at` warm trigger, `FALLBACK_RESERVE=4s`, and repo-scoped timeout cooldown across both `code_tools` and `host_tool`.
+- **Additive error-code bucketing & `hook` telemetry (`tool-usage-90d`):** added backward-compatible `DayFile.error_rows` (`MAX_ERROR_ROWS_PER_DAY = 128`, `MAX_ERROR_CODES_PER_TUPLE = 6`, strict `sanitize_error_code` allowlist, error-first eviction & `dict` pruning inside `25 KiB/day`), `ToolUsageSample.error_code`, `ToolSummary.top_error_codes`, and `surface = "hook"` drain support (`hook-*.jsonl`, preserving `calls`, `errors`, `latency_sum_ms`, `tok_est`, `error_code`, and `day_utc`).
+- **Privacy-safe shell-search classification:** `usage_scan` inspects at most the leading 512 bytes of shell commands in memory (never stored/logged, POSIX-quoting argv arrays) to classify `Bash:search`, `run_command:search`, and `CommandExecution:search`, replacing raw shell counts with upgrade-boundary family rebasing to prevent double-counting or drift.
+- **`recall-audit` v2 skill:** bundled `recall-audit` now always saves a downloadable `.md` report (artifact dir, OS Downloads, or `$HOME/.civyk/memory/audits/` — never inside a git repo or `/tmp`) with YAML frontmatter, Summary Metadata table (`provider`, `model`, redacted `session_name`, `conversation_id`, audit window, session & audit-prep start/end/duration, `recall_versions`, `host_load_context`, `coordination_mode`, `compaction_count`, `top_error_codes`, `open_loops_filed`, and `delta_vs_prior_audit`).
+
+### Changed
+
+- **Project-scoped `pending_closeout` isolation:** scoped `pending_closeout` by project/bank/`folder_project()` in both `mcp/mod.rs` and `stage_state.rs` (`pending_closeout_projects`, gating checkout-level writes behind `matches_checkout`) so cross-project `brain_start(stage="release"|"closeout")` calls never leak into or disarm another checkout.
+- **`brain_loop` & `coord` CLI ergonomics:** added close-only `brain_loop` aliases (`evidence`, `reason`, `result`) with conflict rejection, `description` summary alias, and action-tailored 1-line JSON error examples; added `coord msg send --evidence file:<path>:<digits>` normalization, client-side `--kind` validation with hints, and `coord status --session <id>`.
+- **Guarded vanished-transcript auto-pruning & stale `.tmp` spool sweep:** `hook session-history --pending` now auto-prunes `here` notices with absolute `symlink_metadata` `NotFound` paths older than 10 minutes (preserving fresh, `elsewhere`, `PermissionDenied`, and symlink entries). `Spool::replay_with` sweeps >1 h orphaned non-symlink `*.tmp` files under lock.
+
+### Fixed
+
+- **`code_status({})` empty MCP response & empty `200` handling:** wrapped the repository-list `code_status({})` response via `code_tools::mcp_result` (emitting both `content[0].text` and `structuredContent` + `_meta`), and rejected empty non-202 `200..=299` HTTP responses when a JSON-RPC request expects a body.
+- **`tools audit` misclassifications, `recall_versions`, provider normalization & spool count:** removed `read_file` and bare `search` from `BUILTIN_SEARCH_TOOLS`, scoped `unused_recall_tools` strictly to Recall-owned MCP servers and explicit non-`coord/*` CLI mappings, aligned `spool_pending` with `Spool::status()` (`.json` files only), added structured `recall_versions` (incl. `schema_version`, `cli_version`, `daemon_state`), normalized `--provider` aliases (`claude` → `claude-code`, `agy` → `antigravity`, `gemini` → `gemini-cli`), added `failing_recall_tools` so `TOP_TOOLS_LIMIT` never hides failing Recall tools, and escaped Markdown table cells.
+- **Hook drain, `exit_error_code`, symlink guards & canonical `draft_accept` test hash:** fixed `drain_mcp_call_batches_at` surface matching, `//` rejection, and `errors <= calls` clamping; fixed `exit_error_code` (`6` → `env_error`, `3` → `conflict_or_not_found`); added `is_link_meta` symlink/junction guards in bundled skill install/sync and `Spool` `dead/` counting; updated `HOOK_HELP` to list all 6 `hook coord` events; and fixed `draft_accept::tests::parse_db_accept_proposal_requires_matching_sha256` to hash canonical JSON.
+
 ## [0.7.8] - 2026-12-29
 
 ### Added
@@ -521,7 +542,8 @@ First public release.
 - The separate code endpoint `/mcp/code`. Use the `code_*` tools on `/mcp`. The unlisted tools
   `code_symbols`, `code_changes` and `reindex` are still answered for one release.
 
-[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.8...HEAD
+[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.9...HEAD
+[0.7.9]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.9
 [0.7.8]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.8
 [0.7.7]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.7
 [0.7.6]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.6

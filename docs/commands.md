@@ -213,9 +213,9 @@ repository load but never use, and trims the ones you approve in the project's
 `.claude/settings.local.json`. civyk-recall's own server and skills and your protect list are never
 trimmed. `tools trim --restore` removes every entry it wrote.
 
-`civyk-recall tools stats [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--json]` inspects host-local 90-day CLI tool-usage telemetry from `<data dir>/tool-usage-90d` (strictly local to the machine, never sent to Postgres or exports).
+`civyk-recall tools stats [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--json]` inspects host-local 90-day CLI tool-usage telemetry from `<data dir>/tool-usage-90d` (strictly local to the machine, never sent to Postgres or exports), including `hook` surface metrics and allowlisted `top_error_codes` per failing tool.
 
-`civyk-recall tools audit [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--md|--json]` emits a privacy-safe Markdown (default `--md`) or JSON audit report combining drained local tool usage, surface split, Recall-vs-builtin search ratio, unused Recall tools, spool counts, local gate flags, and an optional 1 s `GET /v1/version` probe (never leaks secrets or paths). `civyk-recall setup` and `onboard` also install the bundled `recall-audit`, `civyk-recall-code`, and `code-health-setup` skills under `.civyk-recall-bundled.json`.
+`civyk-recall tools audit [--days <1..90>] [--provider <name>] [--data-dir <dir>] [--md|--json]` emits a privacy-safe Markdown (default `--md`) or JSON audit report combining drained local tool usage (including `hook` surface and `top_error_codes`), honest Recall-vs-builtin search ratio (shell search classification without counting `read_file` or bare `search`), Recall-scoped unused tools, `.json`-only spool counts, local gate flags, and an optional 1 s `GET /v1/version` probe (never leaks secrets or paths). `civyk-recall setup` and `onboard` also install the bundled `recall-audit` (v2 downloadable `.md` report with YAML metadata), `civyk-recall-code`, and `code-health-setup` skills under `.civyk-recall-bundled.json`.
 
 ## Cross-agent coordination
 
@@ -236,7 +236,7 @@ and gates locally with no network call).
 
 | Subcommand | Purpose |
 | --- | --- |
-| `status` | Whether coordination is on, live counts and the caps |
+| `status [--session ID]` | Whether coordination is on, live counts and the caps (`--session` accepted for CLI consistency; output is tenant-wide) |
 | `enforce on\|off\|status [--all]` | Manage the 3-state local policy for the signed-in server and tenant (`auto` default when unset, `on` for fail-closed gates, `off` / `off --all` to disable locally). `--json` emits `"mode"` (`"auto"\|"on"\|"off"`) and `"hooks"` (`true\|false`), plus `codex_hooks.wired` and `codex_hooks.untrusted` when Codex `config.toml` (`CODEX_HOME`, else `~/.codex`) has untrusted wired coordination hooks awaiting `/hooks` approval |
 | `release-gate` | For scripts: prints `dormant` (not opted in, no server, or the server says coordination is off) or `active`; exits 4 when opted in and the status cannot be read |
 | `heartbeat --session ID --provider P --model M [--machine ID] [--repo-id R] [--project SLUG] [--branch B] [--worktree PATH] [--task TEXT] [--interval 10-600]` | Register or refresh a live session. The session token is stored in an owner-only file under `<data dir>/coord-sessions/` and never printed |
@@ -251,7 +251,7 @@ and gates locally with no network call).
 | `intent announce --session ID --action ACT --resource RES... --summary TEXT [--ttl 60-14400]` | Announce work (`deploy`, `release`, `migration`, `edit`, `merge`, `gc` or `other`) and see overlaps |
 | `intent list [--status S] [--session ID] [--resource RES] [--limit 1-200]` | List intents |
 | `intent complete --intent ID [--status completed\|cancelled]` | Finish or cancel an intent |
-| `msg send --session ID --scope direct\|topic\|broadcast --body TEXT [--to ID] [--topic T] [--kind info\|announcement\|question\|handoff\|conflict\|proposal\|critique] [--evidence KIND:TARGET]... [--severity blocker\|better\|gap] [--stance challenge\|counter\|accept_verified\|defer_to_owner] [--round 1-10] [--ttl 60-604800]` | Send a peer message; non-blocking server `warnings` print to stderr (e.g. `critique` without `evidence_refs`, `challenge_round > 2`) |
+| `msg send --session ID --scope direct\|topic\|broadcast --body TEXT [--to ID] [--topic T] [--kind info\|announcement\|question\|handoff\|conflict\|proposal\|critique] [--evidence KIND:TARGET]... [--severity blocker\|better\|gap] [--stance challenge\|counter\|accept_verified\|defer_to_owner] [--round 1-10] [--ttl 60-604800]` | Send a peer message (`--evidence file:<path>:<line>` normalizes to `file_line`); validates `--kind` client-side; non-blocking server `warnings` print to stderr (e.g. `critique` without `evidence_refs`, `challenge_round > 2`) |
 | `msg inbox [--session ID] [--scope S] [--topic T] [--kind K] [--unread-only] [--include-sent] [--limit 1-200]` | List messages |
 | `msg ack --message ID --session ID` | Acknowledge a message |
 | `conflict report --session ID --resource RES --peer ID --summary TEXT` | Report a clash with a peer |
