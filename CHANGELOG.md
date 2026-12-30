@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.4] - 2026-12-30
+
+*(Rolls up `0.8.2` and `0.8.3` since public `0.8.1`.)*
+
+### Fixed
+
+- **K14 retrieval eval MRR resolution (`show.rs`, `metrics.rs`):** `LiveIds` now resolves working-tree-deleted `HEAD` redirect stubs (`superseded_by`) in a single batched `git cat-file --batch` pass ahead of successor-less `archive/MANIFEST.jsonl` rows (handling `-c core.quotepath=false -z` and non-blob entries cleanly), marks already-retired or purged-project deletions as archived without hiding accidental active deletions, and drops unresolved gold entries belonging to purged `projects/<slug>/` folders.
+- **`coord watch` & `coord msg inbox` stale cached session token (`403`):** when a *cached* (non-explicit) `session_token` file hits `403 session_forbidden`, the CLI retries once without `X-Civyk-Coord-Session-Token` (matching tokenless `GET /coord/messages` for MCP-bootstrapped sessions) and removes the stale token file on `200` via compare-and-delete. Explicit token flags/env are never bypassed.
+- **Auto-applied Stage 4B `source_count=0` (`sleep.rs`, `stage4_promotion.rs`):** threads `source_refs` through `PlannedOp::UpsertRecordCard`, `ApprovedOpExecution::UpsertRecordCard`, Stage 4A project-card promotion, and `build_sleep_card_row` (merging/deduplicating over existing payloads) so `payload.source_refs` persists accurately for `GET /v1/tenants/{tenant}/sleep/auto-applied`.
+- **Symbol-free wiki citation gate & `/health` card label:** relaxes strict `>= 3` code-symbol citation demand on wiki pages whose grounding files hold `< 3` symbols (fixing `getting-started` `wiki_draft_failure`); renames `/health` `Database` card to `Readiness & DB`.
+- **Metered API spend parity on `/inbox`:** Home's `API spend · 7 d` tile now shares `windowOf` and billing filtering with `/spend` (strictly excluding `billing = "subscription"` estimates), displaying `unpriced` instead of `$0.00` or subscription totals when API rows lack pricing, surfacing the unpriced call count visibly instead of in a hover-only tooltip, and restoring the drill-down link to `/spend`.
+- **Failed and retrying background jobs on Home:** restored failed and retrying job visibility inside the `System` tile note (linking directly to `/jobs` when nonzero and `/health` when checks need attention).
+- **Live refresh & SSE parity:** lifted `spend` and `jobs` reads into `/inbox`, eliminated the duplicate `coordApi.status` request, and wired Refresh and SSE events (`jobs.changed`, `providers.changed`, `sleep.changed`) to keep the KPI ledger live.
+- **Mobile `360px` header, orphan tile & first fold:** shortened `Adv (16)` to an icon + count below `400px` so the user avatar never wraps onto a second row; turned the odd 5th metric tile (`New since visit`) into a full-width horizontal activity row below `768px`; moved `Install app` and collapsed `Getting started` below the active `Open` queue so actionable rows appear above the bottom tabs at `360×800`.
+
+### Changed
+
+- **Cleaner Home hierarchy & KPI ledger:** reordered `/inbox` to `Header → KPI ledger (1 : 1 : 1.35 : 1 : 1.15 on desktop) → Open queue (with inline filter chips & sort) → Getting started (when open work exists) → Sleep digests & undo`; shortened `Since your last visit` to `New since visit` (moving the timestamp to the note slot so it never truncates at any viewport); aligned padding and Light-mode divider contrast across `.strip-grid` and `.metric-row-4`; deduplicated `/spend` Y-axis `<$0.0001` ticks; styled the Bottom Dock shortcut as `<Kbd>Ctrl+\`</Kbd>`.
+- **Triage & Sleep polish:** added per-row pending state, bounded-concurrency bulk actions with deduplicated error reporting, `Undo` toast actions for acknowledge/snooze, symmetric `S` snooze/unsnooze toggle with key hint, mouse/touch `Select` checkbox/menu support, overdue loop prominence and title tooltips, plain-language copy (`30-day undo window`), matching danger `Undo record` button variant, and sort/pagination/`aria-live` count in `Auto-applied by Sleep` (hiding noisy `0 sources` badges).
+
 ## [0.8.2] - 2026-12-30
 
 ### Changed
