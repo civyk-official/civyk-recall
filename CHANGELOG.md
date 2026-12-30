@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-30
+
+### Added
+
+- **Dense `/overview` command center:** new top-level route above Inbox (with optional **Set as home** toggle, defaulting to `/inbox`) featuring an RBAC-safe 2×2 equal-height grid across all open queue groups (`Expiring`, `Failing`, `Decision`, `Drifting`), live health/readiness/job/spend checks, active agent coordination sessions & leases, and recent Sleep consolidation runs plus active auto-applied decisions (non-admins see their **Recent sessions**).
+- **Desktop Bottom Activity Dock (`` Ctrl+` ``):** collapsible `28 px` bar + `24 px` `StatusStrip` (`160–380 px` resizable, lazy-mounted while collapsed) serving as the single desktop home for **Peer Msgs** (`50` active, search filter, live SSE, expiry clock, `UntrustedQuote`), **Audit** (24 h), **Live Coord** (with live session count badge), and **Sleep**, with route-aware deduplication on `/audit` and `/sessions?tab=live`.
+- **Reusable UI kit & workspace preferences:** added `DisclosureSection`, `ResizeHandle`, `MetricStrip`, `ResourceStatus`, `BottomDock`, and `WorkspaceProvider` (per-`tenant.userId` versioned prefs); upgraded `DetailPanel` (`340 px` default width, pin/maximize/`J`/`K`), `DataGrid` (`Enter`-on-sort, visible-order nav, no dead checkboxes), `SearchField` clear button, `Avatar`, and `ToastProvider`.
+
+### Fixed
+
+- **Full-width `/inbox` & duplicate-feed elimination:** removed the lonely `/inbox` right rail and duplicate desktop inline **Peer messages** (mobile/tablet `< 1024 px` keeps a collapsed scrollable disclosure), collapsed **Auto-applied by Sleep** and **Recent Sleep runs** behind state-showing disclosure headers (and fixed `.sleep-auto-toolbar` vertical flex-basis), and auto-collapsed **Getting started** on configured installs with a compact **Health degraded** badge + **View health** link.
+- **Balanced `/health` & row-action dedup:** removed the duplicate `CoordinationLivePanel` from `/health` in favor of a compact **Coordination** status card linking to `/sessions?tab=live`, balanced `/health` into `1fr:1fr` columns, and removed redundant row actions (such as the `Inspect` column in `/sessions`).
+- **Pluralization & `/inbox` deep-link polish:** fixed singular/plural `"1 check needs attention"` / `"1 needs you"` grammar, improved Dark-mode resize grip contrast, and fixed `/records/:bank/:record` links inside **Auto-applied by Sleep**.
+
 ## [0.7.12] - 2026-12-30
 
 *(Includes all changes from unreleased `0.7.11` plus the Stage 4B pending-draft upgrade drain.)*
