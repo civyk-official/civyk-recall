@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.12] - 2026-12-30
+
+*(Includes all changes from unreleased `0.7.11` plus the Stage 4B pending-draft upgrade drain.)*
+
+### Added
+
+- **Stage 4B pending-draft auto-apply upgrade drain:** deterministic, zero-LLM drain inside Sleep (`RECALL_SLEEP_AUTO_APPLY_PROJECT_DECISIONS`, default `true`) re-validates pre-existing pending clean `projects/<slug>/decisions/<slug>.md` Inbox proposals through the exact same `RuleSafetyGate` and Layer 1/2 rules, auto-applies eligible ones into the 30-day undoable **Auto-applied by Sleep** feed, withdraws the drained pending `proposals` rows (`by: system:sleep`), and leaves all `global/rules/*` and `[REVIEW_NOTE]` drafts manual.
+
 ## [0.7.11] - 2026-12-30
 
 ### Added
