@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-30
+
+### Changed
+
+- **Unified action-first Home (`/inbox`, redirecting `/overview -> /inbox`):** merged the duplicate read-only `/overview` preview into `/inbox`, removing `Overview` from the sidebar and keyboard chords (`G O`) while preserving old links via redirect (`/overview` -> `/inbox`).
+- **Elevated hairlined KPI ledger across all screens:** retired `MetricStrip.tsx` and standardized `Inbox`, `Usage`, `BankDetail`, `MemoryMap`, `Spend`, and `Evals` onto one upgraded `MetricTile` ledger component featuring muted `12 px` icons, `tabular-nums`, soft-gradient sparklines, pulsing live dot on active coordination agents, subtle whole-cell hover, and `2 px` semantic top-accent hairlines only on cells needing attention.
+- **Live agents KPI cell on `/inbox`:** displays active coordination sessions, leases, and open conflicts with a pulsing live indicator (strictly omitted when coordination is dormant; zero extra calls for non-admins on `/spend`).
+
 ## [0.8.1] - 2026-12-30
 
 ### Added
