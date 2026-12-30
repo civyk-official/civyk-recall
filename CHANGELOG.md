@@ -7,6 +7,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-30
+
+### Added
+
+- **New default starter rule `planning-decisions.md` (`global/rules/planning-decisions`):** fresh `database_first` installs now seed 8 active global starter rules (`core` + 7 topic cards), adding planning readiness, single living plan doc, active-effort vs. wait estimates, agent vs. owner decision authority, and decision-ready option dialogs (strategic vs. tactical + alternatives, `(Recommended)` first with comparative rationale, effort in hrs/days, impact level, and no trailing prose questions).
+- **Pre-public-release starter-rules parity gate:** `scripts/release/check_public_deploy.sh` now enforces byte-for-byte parity across every `docs/default-rules/*.md` file (failing on missing, drifted, or stale extra files).
+
+### Changed
+
+- **Upgraded 7 existing starter rules (`docs/default-rules/*`):**
+  - `core.md` (`[C8]`): decision-ready option dialogs aligned with `planning-decisions`.
+  - `coordination.md`: added `Several Agents in One Repository` (same-day merge, single designated merger, mandatory sync after merges, current-base handovers, branch/worktree cleanup, end-of-day state check).
+  - `engineering-principles.md`: added 80-20 safety boundary, live emergency containment + same-session strategic fix loop, same-hour proof, and never-idle rule.
+  - `security-and-nfr.md`: added env-var-only generated agent/MCP configs, application runtime isolation, idempotent retries & paid-call unknown-outcome guard, and expand-then-contract rollouts.
+  - `sdlc.md`: added fail-then-pass regression & defect-class tests (no real paid APIs) and same-turn lock/process release verification.
+  - `rule-governance.md`: added `Skills Under Rules` and `system:sleep` immutability floor.
+  - `recall-workflow.md`: added capture vs. promotion clarity and standing prompt hygiene.
+  - `_conduct-digest.md` & `README.md`: updated stage routing and index for `v0.8.1`.
+
 ## [0.8.0] - 2026-12-30
 
 ### Added

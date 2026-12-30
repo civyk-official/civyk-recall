@@ -1,8 +1,8 @@
 ---
 id: global/rules/engineering-principles
 status: active
-rev: 4
-updated: 2026-12-29
+rev: 5
+updated: 2026-12-30
 scope: global
 summary: "End-to-end analysis, 8-line Solution Brief, reuse order, single source of truth, and 0 warnings"
 ---
@@ -14,6 +14,12 @@ Before editing source files (even after `"all"`/`"yes"`/`"go ahead"`), MUST insp
 1. **Outcome** (user/operator result + measure) · 2. **Touches** (files, routes, configs, docs) · 3. **Gaps/conflicts** (compat, migrations, security, budgets) · 4. **Edge cases** (errors, concurrency, rollback) · 5. **Reuse** · 6. **Solution** (minimal root-cause fix in one place) · 7. **Tests** (unit, integration, live) · 8. **Deferred**.
 
 When `civyk-recall rule-check design-gate on` is active, record it via `civyk-recall rule-check brief record` (or `--trivial "<reason>"` for a single-file typo/copy fix).
+
+## Execution Speed & Live Emergencies
+
+- **80-20 boundary:** 80-20 governs build order, increment size, and check depth — NEVER cuts analysis, strategic design, or data/money/security edge cases (defer rare cases visibly with a trigger).
+- **Live emergency containment:** When live systems lose/expose data or money or block users, MAY apply an authorized reversible stop-gap first — label it stop-gap, verify it restored service, and open a same-session loop for the real strategic fix.
+- **Same-hour proof & never idle:** Prove fixes immediately via replay, forced condition, real-data copy, or live check (never multi-day soak periods). Parallelize independent work and pick up the next unblocked authorized item while waiting on builds, tests, reviews, or owner input.
 
 ## Reuse & Single Source of Truth
 

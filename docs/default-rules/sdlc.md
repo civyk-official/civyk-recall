@@ -1,8 +1,8 @@
 ---
 id: global/rules/sdlc
 status: active
-rev: 4
-updated: 2026-12-29
+rev: 5
+updated: 2026-12-30
 scope: global
 summary: "Scoped testing, code health gates, self-review, doc sync, cleanup, VCS safety, and proof"
 ---
@@ -13,6 +13,7 @@ summary: "Scoped testing, code health gates, self-review, doc sync, cleanup, VCS
 - Use `code_tests(action="recommended"|"for_file")` during iteration; run full gates before merges/releases. Run independent checks in parallel where safe.
 - NEVER claim tests passed without running them after the final edit. Review your diff for edge cases, validation, error/retry paths, and authorization.
 - **Independent review for risky changes:** Changes that can lose/corrupt/delete/expose data, alter security boundaries, run on live paths, or are hard to undo SHOULD get 1 fresh-context independent review with diff, baseline, acceptance criteria, and raw evidence (own/persona review is self-review, never independent).
+- **Regression & defect-class tests:** Add a fail-then-pass regression test at the lowest reproducing layer for bug fixes; test the defect class (e.g. N+1, quadratic work, unbounded recursion), not only one instance. Automated tests MUST NOT call real paid APIs (use fakes/fixtures).
 
 ## Code Health & Quality Gates
 <!-- routing: stages=implement,verify,build,merge,release -->
@@ -30,6 +31,7 @@ summary: "Scoped testing, code health gates, self-review, doc sync, cleanup, VCS
 ## Post-Build & Release Cleanup
 
 - Keep the **live** artifact/image plus **1 rollback**; remove older images, dangling layers, disposable test containers/networks, scratch files, and merged temp branches/worktrees.
+- **Process & lock release:** After interrupting or killing a background process, release held locks/resources and verify release in the same turn.
 
 ## VCS Safety & Completion Evidence
 

@@ -5,6 +5,7 @@
 | Topic card | Stages / Fetch when |
 |---|---|
 | `recall-workflow` | `read`, `plan`, `verify`, `closeout` — Stage Protocol, 12 read-only/memory MCP tools, notes/loops/preferences, wikis |
+| `planning-decisions` | `plan`, `read` — readiness, single plan doc, estimates, decision authority, decision-ready owner option dialogs |
 | `engineering-principles` | `plan`, `implement` — Solution Brief, reuse order, modularity, zero build warnings, doc sync |
 | `sdlc` | `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout` — tests, code health gates, self-review, doc sync, cleanup, VCS safety |
 | `security-and-nfr` | `implement`, `verify`, `build`, `deploy`, `release`, `merge` — secrets, screening, path safety, timeouts, backups |

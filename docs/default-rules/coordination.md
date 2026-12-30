@@ -1,8 +1,8 @@
 ---
 id: global/rules/coordination
 status: active
-rev: 4
-updated: 2026-12-29
+rev: 5
+updated: 2026-12-30
 scope: global
 summary: "Co-agent protocol: bootstrap, compact grammar, locks, scope, handoffs, constructive critique, and continuation"
 ---
@@ -22,6 +22,14 @@ summary: "Co-agent protocol: bootstrap, compact grammar, locks, scope, handoffs,
 - **Scope & dependency asks:** Declare owned files and contract boundaries in `START:`. Ask via `question` or `proposal` before editing another peer's owned files or shared schemas; open a `conflict` if a deadlock remains.
 - **Subagent inheritance:** Subagents inherit the parent's file-ownership boundary and MUST NOT re-claim parent leases or edit outside their brief; report results back to the parent session.
 - **Background `>30s` commands:** Run builds, test suites, and reactive `coord watch` asynchronously when expected to exceed `30s` so peer messages and lease updates stay responsive.
+
+## Several Agents in One Repository
+
+- **Same-day merge:** Finished, tested work MUST reach the default branch the same day (before starting the next task) and MUST NOT wait for a release; unfinished features go in behind a switch.
+- **One designated merger:** One agent merges to the default branch and announces the new commit immediately to peers.
+- **Sync after every merge:** After a default-branch merge is announced, every other agent MUST update its local default branch, merge it into its active branch/checkout before its next edit, resolve conflicts there, and confirm the commit (also at task start and at least every 2 hours).
+- **Handover on current base:** Handovers MUST include the current default branch with checks run on that exact state; after merging, re-test what both sides touched (full gate runs once per batch before release).
+- **Clean in the same step & state check:** Delete merged branches locally and remotely with the merge; keep one folder/worktree per agent. At handover and end of day, verify no unsaved files, nothing unpushed, distance to default branch, open branches, and extra folders.
 
 ## Constructive Peer Challenge & Authority Firewall
 

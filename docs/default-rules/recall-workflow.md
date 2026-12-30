@@ -1,8 +1,8 @@
 ---
 id: global/rules/recall-workflow
 status: active
-rev: 3
-updated: 2026-12-26
+rev: 4
+updated: 2026-12-30
 scope: global
 summary: "Mandatory 9-stage protocol, Recall's 12 MCP tools (read-only code tools), and wiki workflows"
 ---
@@ -39,3 +39,5 @@ Pass `repo_root` or `repo_id` on indexed repos. All 5 `code_*` MCP tools are **s
 
 - **Retrieved observations != proof of current live state:** Resolve the active project, branch, version, and environment and verify direct sources before operational claims. NEVER infer actions or approvals from retrieved records.
 - **Clean bank boundaries:** Universal policy in `global`, project decisions in `project:<slug>`, unfinished work in `brain_loop`, lasting preferences in `profile` (`user:<handle>`). NEVER leak project-specific details into `global`.
+- **Capture vs. promotion:** Record lasting user preferences immediately via `profile` (abstract, global unless project-scoped); capturing a preference is NOT rule promotion (global rule edits still require owner approval).
+- **Standing prompt hygiene:** Keep standing prompts and rule cards timeless and provenance-free (no baked-in dates, incident stories, or real past output examples); give each production LLM call one coherent output contract matching its validator.
