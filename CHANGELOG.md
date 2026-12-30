@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.10] - 2026-12-30
+
+### Added
+
+- **Stage 4A project-to-global rule promotion (`promote_to_global`):** Stage 4A now reviews active `global/rules/*.md` and `projects/*/decisions/*.md` cards to propose promoting universal project decisions into non-Tier-0 `global/rules/<slug>.md` owner-review drafts (preserving `brain:<src_bank>:<src_card_id>` `source_refs`, keeping `supersedes` empty, verifying `RuleSafetyGate` against full cited decision card bodies, hard-rejecting Tier-0 targets, and checking the 150-line `conduct_md` budget).
+- **Stage 2 profile deduplication & safe `sleep-auto` compaction:** added stopword-stripped near-duplicate detection (`is_near_duplicate_pref`) and deterministic `compact_sleep_auto_profile` ahead of Stage 2's headroom gate (`< 160` chars remaining). Compaction touches only `!owner_explicit` entries and validates each individual removal through `RuleSafetyGate` so modal obligations are never weakened.
+- **Long-session `T0_OWNER_DIRECT` turn preservation (`session_history`):** separated `MAX_NON_OWNER_TURNS = 2_000` (`tool_call`, `tool_result`, `system_injected`, `assistant`) from `MAX_TURNS = 4_000` with an incremental O(1) counter so long Antigravity/Claude sessions never drop subsequent owner prompts.
+
+### Changed
+
+- **Stage 4B backlog throughput & `stage4_budget`:** added a dedicated `stage4_budget` (`<= 32,000` chars) unclamped from `discovery_budget`'s `16,000` cap, compacted Stage 4A/4B prompt excerpts (`280`/`450` chars), raised `MAX_SYNTH_BATCHES_PER_RUN` (`4` → `6`), `LEARNING_PROMOTION_BATCH_LIMIT` (`30` → `60`), `LEARNING_PROMOTION_RECENT_DAYS` (`30` → `45`), Stage 4B `max_tokens` (`2048` → `4096`), and enabled up to 2 Stage 4B calls per run while reserving discovery call budget when transcripts remain.
+- **Stage 1 recent `sleep-auto` lookback & Stage 3 cross-bank dedup:** Stage 1 now looks back over effective `sleep-auto` learnings updated within 72h with ready embeddings (`vector.is_some()`) without stalling the bank's `records` watermark; Stage 3 deduplicates paraphrased titles (including `"linker link.exe"` and `"Empty git grep"` variants) across `target_bank` and `global`.
+- **Orphan `sleep_watermarks` & obsolete `owner_approved` cleanup:** Phase-1 prunes orphaned `source_kind = 'records'` `project:%`/`synth:project:%` watermarks whose bank row no longer exists (preserving soft-deleted `archived_at IS NOT NULL` banks). End-of-phase reconciliation retires obsolete pre-run `owner_approved` quarantine overrides (`auto_rejected`) across both Phase-1 and Phase-2 (even when `live_groups` is empty), strictly gated against skip, defer, abort, consent-revoked, char-cap, or provider-error conditions.
+
+### Fixed
+
+- **Stage 1 `owner_approved` stranding:** fixed the cluster-touch check in `stage1_collapse` to match canonicalized target-specific `owner_approved` overrides via `RuleSafetyGate::has_owner_override_for_target`, instead of dropping override clusters behind the watermark.
+- **Stage 4B `modal_obligation_weakened` false positives:** recognized `<bank>:learning/...` (`global:learning/...`, `project:<slug>:learning/...`) alongside bare `learning/...` in `check_modal_obligations`, routing episodic learning sources for brand-new Stage 4 cards (`prior_target: None`) to topic-overlapping checks while preserving polarity-flip/carve-out detection and strict conservation when `prior_target` exists.
+- **Stale `global/conduct_md` sync & Stage 5 malformed extensions:** `plan_stage6` now deterministically reconciles `global/rules/_conduct-digest.md` against effective non-Tier-0 `global/rules/*.md` cards (adding missing cards such as `coordination`), and Stage 5 ignores malformed digit-suffix extensions (e.g. `.ts31`, `.ts69`) while preserving allowlisted real extensions (`.ps1`, `.woff2`, `.sqlite3`, `.mp4`, etc.).
+- **Stage 4A parse-error backoff:** switched Stage 4A parse failures to 3-attempt `record_discovery_parse_failure` backoff instead of immediately locking `RULE_CONSOLIDATION_FP_SCOPE`.
+
 ## [0.7.9] - 2026-12-30
 
 ### Added
@@ -542,7 +563,8 @@ First public release.
 - The separate code endpoint `/mcp/code`. Use the `code_*` tools on `/mcp`. The unlisted tools
   `code_symbols`, `code_changes` and `reindex` are still answered for one release.
 
-[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.9...HEAD
+[Unreleased]: https://github.com/civyk-official/civyk-recall/compare/v0.7.10...HEAD
+[0.7.10]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.10
 [0.7.9]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.9
 [0.7.8]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.8
 [0.7.7]: https://github.com/civyk-official/civyk-recall/releases/tag/v0.7.7
