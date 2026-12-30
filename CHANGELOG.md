@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.11] - 2026-12-30
+
+### Added
+
+- **Tiered Sleep Stage 4B Auto-Approve & Auto-applied UI feed:** clean brand-new `projects/<slug>/decisions/<slug>.md` cards (zero `[REVIEW_NOTE]`, passing `RuleSafetyGate` and Layer 1/2 screens, `<= 150` lines post-render, empty `supersedes`, steady `db_only` bank) now auto-apply automatically behind `RECALL_SLEEP_AUTO_APPLY_PROJECT_DECISIONS` (default `true`; unrecognized values warn and fail closed). All `global/rules/*` promotions and any `[REVIEW_NOTE]` drafts remain manual owner-review proposals. The Inbox **Sleep digests & undo** panel adds an admin-only **Auto-applied by Sleep** feed (`GET /v1/tenants/{tenant}/sleep/auto-applied`) with bank filter, search, **Show undone** toggle, source count, 30-day remaining window, and 1-click Step-Up **Undo** (`POST /v1/tenants/{tenant}/sleep/ops/{op_id}/undo`).
+- **`doctor --skip-daemon` & `CIVYK_RECALL_SKIP_DAEMON_FIX`:** opt-out daemon mutation isolation (plus canonical and Windows `\\?\`-stripped isolated `--home` detection) across both `check_version_match` and `check_daemon_service` so smoke tests and isolated installs never overwrite host OS daemon registrations (such as Windows Task Scheduler `\civyk-recall-daemon`).
+
+### Fixed
+
+- **`draft_accept` `write_held` (`injection-probability`) deadlocks:** explicit admin Accept disables only probabilistic Layer 3 (`defense.model = None`) on both git-mirror and `db_only` proposals while keeping Layer 1 (`text_problems`) and Layer 2 (`defense::screen` on NFC/LF-normalized fields) strictly enforced.
+- **`coord watch` `403 session_forbidden` on live MCP-bootstrapped sessions:** tokenless read-only `GET /v1/tenants/{tenant}/coord/messages` now permits live MCP-bootstrapped sessions matching `(tenant_id, user_id, key_id)` and `check_caller_key_and_machine`, without refreshing `last_heartbeat_at`.
+- **Per-stage Phase-2 `owner_approved` override retirement:** replaced whole-run `llm_calls_used < MAX_SYNTH_BATCHES_PER_RUN` with per-stage `stage{2,3,4}_incomplete` tracking (including post-discovery remaining-backlog verification and malformed-batch `give_up` marking) so clean full-budget 6-call runs retire obsolete overrides without retiring still-needed ones.
+
 ## [0.7.10] - 2026-12-30
 
 ### Added
