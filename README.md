@@ -119,7 +119,7 @@ Follow the **12-chapter Video User Manual** (`2560x1440`, YouTube auto-captions)
 
 - **Local-first & private:** Uncommitted code stays on your workstation. CLI usage analytics stay host-local over a 90-day rolling window. Bundled `all-MiniLM-L6-v2` ONNX embeddings run offline with zero external API calls.
 - **Measured accuracy:** **91.0%** mean across 100 held-out LongMemEval-S questions with zero remote LLM calls at write time ([benchmark details](docs/benchmarks/2026-11-29-longmemeval.md)).
-- **Compact agent footprint:** 13 MCP tools (`<= 10.8 KB` — 12 core tools plus `coord` on by default; set `RECALL_COORDINATION_ENABLED=false` for 12 core tools only).
+- **Compact agent footprint:** 14 MCP tools (13 core tools incl. `ask_wiki` plus conditional 14th `coord` on by default; set `RECALL_COORDINATION_ENABLED=false` for 13 core tools only).
 - **Verified releases:** SHA-256 checksums + Sigstore Cosign signatures on client archives (`SHA256SUMS.sigstore.json`). Docker containers run non-root with read-only root filesystems.
 - **Plain limits:**
   - Coordination is **on by default** (solo sessions stay zero-leak; disable server-wide with `RECALL_COORDINATION_ENABLED=false` or per machine with `civyk-recall coord enforce off`; Codex also needs `/hooks` trust; `RECALL_STAGE_GATE` stays opt-in `off` by default). Pre-edit hooks guard file-edit tools (`Edit`, `Write`, etc.), not arbitrary shell redirects (`>`, `sed -i`, `cp`); pushes/deploys/migrations use `civyk-recall rule-check ask`.
@@ -136,7 +136,7 @@ For full topology, security model, and sizing tables, see [docs/how-it-works.md]
 | --- | --- |
 | [docs/install.md](docs/install.md) | Cross-OS install, onboarding, LAN HTTPS, remote access, uninstall |
 | [docs/how-it-works.md](docs/how-it-works.md) | Plain-language overview, containers, backups, FAQ |
-| [docs/mcp-tools.md](docs/mcp-tools.md) | The 13 MCP tools (12 core + `coord`) & CLI contracts |
+| [docs/mcp-tools.md](docs/mcp-tools.md) | The 14 MCP tools (13 core incl. `ask_wiki` + `coord`) & CLI contracts |
 | [docs/commands.md](docs/commands.md) | Full CLI reference (`civyk-recall`, `brain`, server, models, daemon) |
 | [docs/coordination.md](docs/coordination.md) | Multi-agent messaging, peer challenge, file locks & hooks |
 | [docs/operations.md](docs/operations.md) | Self-hosting, sizing tiers, backups, upgrades, incident runbook |
