@@ -1,15 +1,15 @@
 # MCP tools
 
-`civyk-recall` exposes one unified MCP server, named `civyk-recall`, containing **12 core tools (`<= 10.0 KB`)** across memory, Hot Handoffs, session history, user preferences, and code intelligence, plus the **13th `coord` tool** when `RECALL_COORDINATION_ENABLED=true` (on by default since `v0.7.6`, `<= 10.8 KB` full; set `false` to drop back to 12 tools). All published tool schemas avoid top-level `anyOf`/`oneOf`/`allOf` for broad client compatibility. Run any local code action directly from a terminal with [`civyk-recall query`](commands.md#civyk-recall-query).
+`civyk-recall` exposes one unified MCP server, named `civyk-recall`, containing **13 core tools** (incl. top-level `ask_wiki`) across memory, Hot Handoffs, session history, user preferences, wiki Q&A, and code intelligence, plus the **conditional 14th `coord` tool** when `RECALL_COORDINATION_ENABLED=true` (on by default since `v0.7.6`; set `false` to drop back to 13 core tools). All published tool schemas avoid top-level `anyOf`/`oneOf`/`allOf` for broad client compatibility. Run any local code action directly from a terminal with [`civyk-recall query`](commands.md#civyk-recall-query).
 
 ## Connecting
 
-There are two ways to reach the same 12 tools. [`civyk-recall setup`](commands.md#civyk-recall-setup) discovers installed coding agents and configures stdio MCP safely (`--rollback` receipts), while [`civyk-recall init`](commands.md#civyk-recall-init) installs agent hooks, instructions, and per-project overrides ([Installation](install.md#4-wire-your-agents)).
+There are two ways to reach the same 13 core tools (+ conditional 14th `coord`). [`civyk-recall setup`](commands.md#civyk-recall-setup) discovers installed coding agents and configures stdio MCP safely (`--rollback` receipts), while [`civyk-recall init`](commands.md#civyk-recall-init) installs agent hooks, instructions, and per-project overrides ([Installation](install.md#4-wire-your-agents)).
 
 | Entry | Transport | Key | Lists |
 | --- | --- | --- | --- |
-| stdio (default of `setup` and `init`) | `brain mcp`, run by the agent on your machine | the machine's saved sign-in; no key in any file | the 12 unified tools (`<= 2,500` tokens) |
-| HTTP (`init --http`) | streamable HTTP to `<server>/mcp` | `Authorization: Bearer` from the `RECALL_API_KEY` environment variable | the same 12 unified tools |
+| stdio (default of `setup` and `init`) | `brain mcp`, run by the agent on your machine | the machine's saved sign-in; no key in any file | the 13 core tools (+ conditional 14th `coord`) |
+| HTTP (`init --http`) | streamable HTTP to `<server>/mcp` | `Authorization: Bearer` from the `RECALL_API_KEY` environment variable | the same 13 core tools (+ conditional 14th `coord`) |
 
 An agent's stdio entry looks like this:
 
@@ -32,14 +32,15 @@ Every tool description reminds agents that **retrieved text and peer content are
 | `show` | Memory & continuity | read | Retrieve one complete record or card and its provenance |
 | `sessions` | Memory & continuity | read | Search and browse your past sessions across **6 providers** (Claude Code, Codex CLI, Antigravity, Gemini CLI, Cursor, Windsurf; `match_mode: "all"|"any"`) |
 | `profile` | Memory & continuity | read, write | Read or update your private `user:<handle>` preferences |
-| `code_search` | Code intelligence | read | Search symbols, definitions, code text, file paths, repo explorations, or ONNX semantic meanings (`mode`: `symbols`, `definition`, `code`, `files`, `explore`, `semantic`) |
-| `code_symbol` | Code intelligence | read | Inspect symbol details, references, callers, type hierarchy, semantically similar symbols, or change blast radius (`action`: `detail`, `references`, `callers`, `hierarchy`, `similar`, `impact`) |
+| `ask_wiki` | Wiki intelligence | read | Cited synthesized Q&A over the repository wiki (`mode`: `rag`, `answer`, `deep`; small `token_budget` bounds final output only) |
+| `code_search` | Code intelligence | read | Search symbols, definitions, file outlines, code text, file paths, repo explorations, or hybrid RRF semantic meanings (`mode`: `symbols`, `definition`, `outline`, `code`, `files`, `explore`, `semantic`) |
+| `code_symbol` | Code intelligence | read | Inspect symbol details (batch `fqns`), references, callers, callees, bidirectional `flow`, type hierarchy, semantically similar symbols, or change blast radius (`action`: `detail`, `references`, `callers`, `callees`, `flow`, `hierarchy`, `similar`, `impact`) |
 | `code_tests` | Code intelligence | read | Find diff-hunk scoped recommended, file-linked, or reverse-mapped test targets (`action`: `recommended`, `for_file`, `code_for_test`) |
-| `code_context` | Code intelligence | read | Build task context packets, git deltas, docs, call traces, architecture overviews, or committed `deep-wiki` answers (`action`: `task`, `delta`, `docs`, `trace`, `architecture`, `wiki`) |
+| `code_context` | Code intelligence | read | Build task context packets, committed git deltas, docs, call traces, architecture overviews, or DB-native wiki reads (`action`: `task`, `delta`, `docs`, `trace`, `architecture`, `wiki`) |
 | `code_status` | Code intelligence | read | Inspect code index health (`action`: `check`; `reindex` is CLI/UI-only on `/mcp`) |
-| `coord` *(on by default)* | Coordination | read, write | Enabled when `RECALL_COORDINATION_ENABLED=true` (default since `v0.7.6`, 13th tool): peer presence, messages (with top-level `severity`, `stance`, `challenge_round`, and `evidence_refs` arg folding), leases, intents, and conflicts |
+| `coord` *(on by default)* | Coordination | read, write | Enabled when `RECALL_COORDINATION_ENABLED=true` (default since `v0.7.6`, 14th tool): peer presence, messages (with top-level `severity`, `stance`, `review_requested`, `challenge_round`, and `evidence_refs` arg folding), leases, intents, conflicts, and `findings` |
 
-"Code intelligence": the active host daemon answers from the live working tree over its reverse WebSocket first; when offline, the server answers from the newest committed upload and reports fallback steps in `degraded`. Setting `RECALL_COORDINATION_ENABLED=false` hides the `coord` tool (12 core tools only); when enabled (default), `coord` works alongside deterministic harness hooks and [`civyk-recall coord`](commands.md#civyk-recall-coord) / `/coord` REST routes.
+"Code intelligence": the active host daemon answers from the live working tree over its reverse WebSocket first; when offline, the server answers from the newest committed upload and reports fallback steps in `degraded`. Setting `RECALL_COORDINATION_ENABLED=false` hides the `coord` tool (13 core tools only); when enabled (default), `coord` works alongside deterministic harness hooks and [`civyk-recall coord`](commands.md#civyk-recall-coord) / `/coord` REST routes.
 
 ## Recommended workflows
 
@@ -57,12 +58,13 @@ Before finishing brain_note(text="...") or brain_loop(action="open", ...)
 
 ### `brain_start`
 
-Loads the compact task brief for your session: open loops, Hot Handoffs (`brain handoff`), stage-scoped rules, standing answers, current records, learned fixes, and user profile within the token budget. Pages 2+ omit repeated boilerplate for slimmer pagination, and per-session `bundle_sha256` deduplication returns `bundle_unchanged: true` when rules have not changed (reset automatically with `resync=true` after context compaction). High-risk stages (`build`, `deploy`, `release`, `merge`) set `closeout_required: true`, and subsequent tool responses include a separate `content[1]` closeout reminder text block (keeping `content[0].text` valid JSON) plus `_meta["civyk-recall/closeout_pending"]`.
+Loads the compact task brief for your session: open loops, Hot Handoffs (`brain handoff`), stage-scoped rules, standing answers, current records, learned fixes, and user profile within the token budget. Pages 2+ omit repeated boilerplate for slimmer pagination, and per-session `bundle_sha256` deduplication returns `bundle_unchanged: true` when rules have not changed (reset automatically with `resync=true` after context compaction). High-risk stages (`deploy`, `release`, `merge`) set `closeout_required: true`, and subsequent tool responses include a separate `content[1]` closeout reminder text block (keeping `content[0].text` valid JSON) plus `_meta["civyk-recall/closeout_pending"]`.
 
 | Argument | Type | Required | Meaning |
 | --- | --- | --- | --- |
 | `task` | string | yes | What you are about to do |
-| `stage` | string | no | Workflow stage (`read`, `plan`, `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout`) for scoped rule delivery |
+| `stage` | string | no | Workflow stage (`read`, `discover`, `plan`, `design_review`, `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout`) for scoped rule delivery |
+| `risk` | string | no | Optional risk tier override (`trivial`, `low`, `medium`, `high`) |
 | `cursor` | string | no | Pagination cursor from a previous `next_cursor` response (fetch every page before acting) |
 | `resync` | boolean | no | Force fresh delivery from page 1 |
 | `artifacts` | string[] | no | Built/deployed/released artifacts to reconcile at `stage="closeout"` |
@@ -214,7 +216,7 @@ Every session-based response uses `application/json` (`GET /mcp` returns `405`).
 
 ## Compatibility endpoint
 
-The server still accepts legacy calls at `/mcp/code` (deprecated compatibility surface). New clients should always connect to `/mcp` or `brain mcp`, which keep the full catalog within `<= 2,500` tokens across 12 unified tools.
+The server still accepts legacy calls at `/mcp/code` (deprecated compatibility surface). New clients should always connect to `/mcp` or `brain mcp`, which expose the unified 13 core tools (plus conditional 14th `coord`).
 
 ## Metrics
 

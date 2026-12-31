@@ -255,7 +255,7 @@ civyk-recall init --agent claude --apply --approved-hash <sha256>
 
 - `setup` and `init` configure the `civyk-recall` MCP entry. By default it runs the stdio shim
   (`brain mcp`), which uses this machine's saved sign-in so no key is written into any file, exposing
-  the unified 12-tool catalog (`<= 2,500` tokens across memory, continuity, and `code_*`).
+  the unified 13 core tools (incl. `ask_wiki`, plus conditional 14th `coord` when enabled).
 - `--http` writes the server's HTTP endpoint (`<server>/mcp`) instead, with the key read from the
   `RECALL_API_KEY` environment variable, which the agent's environment must then hold.
 - `--all` configures every supported agent; `--agent` is repeatable.
@@ -271,9 +271,10 @@ civyk-recall init --agent claude --apply --approved-hash <sha256>
   manage dead-lettered items with `civyk-recall agent spool archive|retry` (see [Commands](commands.md#civyk-recall-agent-spool-status--drain--archive--retry--pending-list--dead-list--dead-clear)).
 - For Claude Code (`~/.claude/settings.json`), Codex and Antigravity, `init` also wires the hooks of
   [cross-agent coordination](coordination.md#wire-the-agents) (leave them out with
-  `--no-coord-hooks`). They do nothing until coordination is turned on: the server needs
-  `RECALL_COORDINATION_ENABLED=true` (which also exposes the conditional 13th `coord` MCP tool),
-  then each machine runs `civyk-recall coord enforce on`. An explicit high-risk `PreToolUse` stage
+  `--no-coord-hooks`). Server coordination is on by default (`RECALL_COORDINATION_ENABLED=true`,
+  exposing the conditional 14th `coord` MCP tool) and client hooks auto-run when signed in
+  (`civyk-recall coord enforce off` opts out; `coord enforce on` adds fail-closed
+  `rule-check`/`release-gate`). An explicit high-risk `PreToolUse` stage
   gate can also be enabled with `RECALL_STAGE_GATE=on`.
 - **Codex runs new hooks only after you approve them.** Start Codex, type `/hooks` and trust the
   `civyk-recall hook coord` entries. `init` never writes that approval, and `civyk-recall coord

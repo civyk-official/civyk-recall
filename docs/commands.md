@@ -256,7 +256,8 @@ and gates locally with no network call).
 | `msg ack --message ID --session ID` | Acknowledge a message |
 | `conflict report --session ID --resource RES --peer ID --summary TEXT` | Report a clash with a peer |
 | `conflict list [--status open\|resolved_awarded\|resolved_dismissed] [--resource RES] [--limit 1-200]` | List conflicts |
-| `watch [--session ID] [--scope S] [--topic T] [--resource RES] [--unread-only] [--interval 2-60] [--timeout 5-300] [--max-polls 1-150]` | Watch via SSE with `Last-Event-ID` reconnect (polling fallback) until an unread message, an open conflict or a lease change shows up, or the timeout (defaults: 5 s, 60 s, 150 polls) |
+| `finding list` | List open or resolved peer-challenge findings (`coord_findings`, `GET /v1/tenants/{tenant}/coord/findings`, admin `POST .../override`) |
+| `watch [--session ID] [--scope S] [--topic T] [--resource RES] [--unread-only] [--since-now] [--interval 2-60] [--timeout 5-300] [--max-polls 1-150]` | Watch via SSE with `Last-Event-ID` reconnect (polling fallback) until an unread message, an open conflict or a lease change shows up, or the timeout (`--since-now` skips the initial inbox; defaults: 5 s, 60 s, 150 polls) |
 
 Every subcommand takes `--json`, `--data-dir DIR` and `--help`. A session token is never taken as an
 argument: later commands read the stored one by `--session`, or from `RECALL_COORD_SESSION_TOKEN`,
@@ -328,7 +329,7 @@ it on.** It also keeps your rule cards loaded in each agent session.
 | `rule-check codex add HOME`, `codex remove HOME` | The same for Codex; Codex asks you to trust it first |
 | `rule-check antigravity add DIR`, `antigravity remove DIR` | The same for Antigravity, in `hooks.json` under `civyk-recall-rule-check` |
 | `rule-check ask push\|deploy\|migration [--target SLUG] [--session ID] [--fencing-token N] [--stdin-refs]` | For a script: may this go ahead? Exit 0 yes, not covered or off; exit 2 no, with the reason |
-| `rule-check load`, `size`, `loading`, `eval` | Print, size and choose how the rule cards are loaded (`connector add` installs the compact `~450` B SessionStart pointer; set `CIVYK_RECALL_LEGACY_FULL_RULE_DUMP=1` for legacy full-card dumps) |
+| `rule-check load`, `size`, `loading`, `eval`, `lint --dir <dir> [--require-canonical]` | Print, size, choose loading (`~450` B compact SessionStart pointer; `CIVYK_RECALL_LEGACY_FULL_RULE_DUMP=1` for legacy full-card dumps), and lint global rule corpus caps/leaks/pins/frontmatter |
 
 With coordination on and the machine opted in, `ask` also checks the lease. `push` is refused when a
 peer session holds a lease on a branch the push updates (`--stdin-refs` reads Git's ref lines from
@@ -391,7 +392,8 @@ repository, within a token budget.
 | Option | Default | Meaning |
 | --- | --- | --- |
 | `--task "<text>"` | required | What you are about to do |
-| `--stage <stage>` | none | Workflow stage (`read`, `plan`, `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout`); bridges delivered rule receipts into `rule-check/sessions/` with mode `0600` |
+| `--stage <stage>` | none | Workflow stage (`read`, `discover`, `plan`, `design_review`, `implement`, `verify`, `build`, `deploy`, `release`, `merge`, `closeout`); bridges delivered rule receipts into `rule-check/sessions/` with mode `0600` |
+| `--risk <tier>` | auto | Optional risk tier override (`trivial`, `low`, `medium`, `high`) |
 | `--resync` | off | Force fresh rule delivery from page 1 (used automatically after context compaction) |
 | `--project <slug>` | the project of the working folder | |
 | `--max-tokens N` | 1500 (`CIVYK_BRAIN_START_PACKET_TOKENS`) | The packet's token budget |

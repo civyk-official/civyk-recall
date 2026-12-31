@@ -144,17 +144,14 @@ tree content is uploaded only when the bank's code policy allows it and you turn
   answers over its reverse channel within the tool's deadline (10 s, or 60 s for slow actions, by
   default). Otherwise the server answers from the newest upload and names each step it could not
   run in `degraded`. Git working-tree diff actions need a checkout, so only an online agent answers them.
-- **Wiki.** The product indexes committed `memory/deep-wiki/<branch>/` Markdown pages that agents maintain
-  in the repository. The daemon uploads them, the `wiki_refresh` job can draft proposals (with the
-  optional `--profile worker` and signed-in provider), and `code_context(action="wiki")` retrieves matching
-  sections with citations.
+- **Wiki.** The server stores the Code Wiki natively in Postgres (`wiki_pages`, `wiki_page_versions`, `wiki_chunks`, `wiki_coverage`, `wiki_state`, `wiki_memory_links`) with a 2-column `/wiki` repository hub, branch-head staleness bands, deterministic `code_edges` Mermaid diagrams, `WikiPatch` surgical section patching, and Quick vs Deep `ask_wiki` Q&A with citations (legacy `memory/deep-wiki/<branch>/` uploads merge non-destructively).
 
 ## How agents connect
 
 One server process answers:
 
 - REST under `/v1/...` (the CLI, hooks, coordination, and the web UI use it);
-- MCP at `/mcp`: one compact unified MCP server named `civyk-recall` (**12 core tools, `<= 10.0 KB`** across memory, Hot Handoffs, sessions, and `code_*` intelligence, plus the **13th `coord` tool** when `RECALL_COORDINATION_ENABLED=true`, default since `v0.7.6`, `<= 10.8 KB` full);
+- MCP at `/mcp`: one compact unified MCP server named `civyk-recall` (**13 core tools** incl. `ask_wiki` across memory, Hot Handoffs, sessions, wiki, and `code_*` intelligence, plus the **conditional 14th `coord` tool** when `RECALL_COORDINATION_ENABLED=true`, default since `v0.7.6`);
 - the focused 5-hub web UI at `/` (`Inbox`, `Records`, `Sessions`, `Code`, `Usage` + 15 Advanced routes) with real-time SSE EventBus updates, and the device login page at `/device`;
 - `/healthz`, `/readyz` and `/metrics`.
 

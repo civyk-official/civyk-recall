@@ -6,13 +6,16 @@ two start a deploy. Cross-agent coordination gives them a shared view of who is 
 claim a resource, and a way to talk, across Claude Code, Codex and Antigravity.
 
 Since **`v0.7.6`**, cross-agent coordination is **on by default** on the server
-(`RECALL_COORDINATION_ENABLED=true`, exposing the 13th `coord` MCP tool within `<= 10.8 KB`; set
+(`RECALL_COORDINATION_ENABLED=true`, exposing the conditional 14th `coord` MCP tool alongside the 13 core tools incl. `ask_wiki`; set
 `false` to disable) and client hooks auto-run when signed in (`coord enforce` `mode=auto`, with solo
 zero-leak via `auto_ephemeral` folding and a `>= 2` live-peer gate). Fail-closed `rule-check` and
 release-script fencing stay opt-in via `civyk-recall coord enforce on`, and `coord enforce off`
 disables both hooks and gates locally with zero network calls. It runs on Coordination v2
-(`0108_coord_v2_identity_lifecycle.sql`) with a real-time SSE EventBus across the web UI and `/coord`
-routes, plus **Proactive Fact-Based Peer Challenge** (`coordination.md` `rev: 3`).
+(`0108_coord_v2_identity_lifecycle.sql`) with a 1-stream daemon SSE invalidator + `<1 ms` allowlisted
+cache, `coord watch --since-now`, **Constructive Peer Challenge Findings & Merge Gate**
+(`0119`/`0121`–`0123`, `coord finding list`, separate `review_requested` vs `severity="blocker"`,
+non-author `accept_verified` + 16-char verification note, server-counted 2-round escalation), and
+the updated `coordination.md` protocol.
 
 ## What it gives
 

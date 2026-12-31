@@ -136,7 +136,7 @@ each other. Since **`v0.7.6`**, it is **on by default** on the server with 3-sta
 
 | Where | Switch | Effect |
 | --- | --- | --- |
-| Server | `RECALL_COORDINATION_ENABLED=true` (default; set `false` to disable) | The `/coord` routes, 13th MCP `coord` tool, and Health/Inbox coordination panels work. Off: `coordination_disabled` and no panels |
+| Server | `RECALL_COORDINATION_ENABLED=true` (default; set `false` to disable) | The `/coord` routes, conditional 14th MCP `coord` tool, and Health/Inbox coordination panels work. Off: `coordination_disabled` and no panels |
 | Each machine | `civyk-recall coord enforce auto\|on\|off` | Default `auto` runs agent hooks when signed in (`<250 ms` offline negative cache, solo zero-leak folding) with fail-closed gates dormant; `on` enables fail-closed `rule-check`/`release-gate`; `off` (`--all`) disables hooks and gates locally with zero network calls |
 
 - **Check it.** `civyk-recall coord status` (or `GET /v1/tenants/{t}/coord/status`, which answers

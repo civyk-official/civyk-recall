@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2027-01-01
+
+### Added
+
+- **DB-native DeepWiki (migrations `0116`–`0118`) & `/wiki` repository hub:** Code Wiki pages, versions, chunks, coverage, settings, and `wiki_memory_links` now live directly in Postgres with branch-head staleness bands (`cosmetic` / `body_only` / `structural`), citation relocation, graph-clustered 5-layer taxonomy, deterministic `code_edges` Mermaid diagrams, `WikiPatch` surgical section patching, deterministic `memory-code-drift` linting, a 200-question blind evaluation harness, and a dense 2-column `/wiki` repository hub with Quick vs Deep Ask Wiki and live progress feedback.
+- **Promoted top-level `ask_wiki` MCP tool & code-intelligence upgrades:** `/mcp` now exposes **13 core tools** (incl. `ask_wiki`) plus the conditional 14th `coord` tool by default (`14` tools total; `RECALL_COORDINATION_ENABLED=false` leaves `13` core tools). Added `code_symbol(action="callees"|"flow")`, `code_search(mode="outline")`, hybrid 4-channel RRF `semantic`, symbol-level `is_test` filtering, batch `fqns` in `detail`, and a `1.5 s` dirty-worktree hedge.
+- **Dynamic 11-stage SDLC, Stage-to-tool playbook & moral-first Sleep:** added `RiskTier`, `Stage::Discover`, and `Stage::DesignReview` (removing `Build` from `closeout_required`), an empirically verified Stage-to-tool playbook (`recall-workflow.md`, `_conduct-digest.md` `design_review` routing, and bundled `civyk-recall-code` skill), structured moral-first Sleep discovery + `civyk-recall rule-check lint`, async `session-history` ingestion (`RECALL_SESSION_HISTORY_SYNC=1` opt-in sync), and advisory `Grep|Glob` `PreToolUse` guidance.
+- **Constructive-criticism `coord_findings` & live SSE daemon cache (migrations `0119`, `0121`–`0123`):** added threaded `coord_findings` lifecycle (`GET .../coord/findings`, admin `POST .../override`, `coord finding list`), explicit `severity`/`stance`/`review_requested`, non-author `accept_verified` + 16-char verification note, server-counted 2-round escalation, merge/release/deploy gate, 1-stream daemon SSE invalidator + `<1 ms` allowlisted coord cache, and `coord watch --since-now`.
+- **API key labels (migration `0120`) & human-readable UI labels:** added `PATCH /v1/tenants/{tenant}/keys/{key_id}` for key labels and replaced raw internal IDs across Audit, Inbox, Health, Jobs, Review, and Sessions screens.
+
+### Changed
+
+- **Upgraded starter default rules (`docs/default-rules/*`) & bundled skill:** refreshed all 8 seeded default rules (plus `README.md` and `_conduct-digest.md`) with `discover`/`design_review`, the Stage-to-tool playbook, proactive anomaly self-challenge, moral-first capture, and updated `coord_findings` challenge rules; shortened bundled `civyk-recall-code/SKILL.md` description under `MAX_DESCRIPTION` (`200` chars) and updated CLI/REST wiki references.
+- **Sliding-TTL caching:** defaulted working caches to sliding expiration policies rather than unbounded retention.
+
+### Fixed
+
+- **Daemon `StoreCache` memory spike & segment compaction:** filtered cold `StoreCache` opens to live blobs and ran `prune_and_compact` after `upload_head`, collapsing uncompacted segment counts and cutting steady-state daemon RAM from multi-GB spikes down to `~100–300 MB`.
+- **`ask_wiki` small `token_budget` fallback:** synthesis modes (`answer`/`deep`/omitted) no longer starve section retrieval with a small caller `token_budget`, eliminating false `"no wiki sections matched"` degradations while bounding final output.
+- **`setup --provider <subset>` `.git/info/exclude` preservation & hook matcher upgrades:** preserved existing entries from other harnesses on subset reruns, upgraded strict-subset `PreToolUse` matchers in place (adding `Grep|Glob`), and deduplicated legacy protocol pointer blocks.
+- **Playbook & doc parity:** aligned `coord_enforce` wording with the actual 3-state default (`auto` runs hooks when signed in with fail-closed gates dormant; `off` disables both; `on` enables fail-closed gates), updated tool counts to 13 core + conditional 14th `coord`, and fixed CLI wiki/reindex syntax in docs.
+
 ## [0.8.4] - 2026-12-30
 
 *(Rolls up `0.8.2` and `0.8.3` since public `0.8.1`.)*
